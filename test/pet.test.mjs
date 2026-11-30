@@ -215,24 +215,44 @@ test('位图形象：图集协议、动作表与 host 直供素材', () => {
   assert.ok(!bundle.includes('data:image/webp;base64,'), '图集不应再内联进 bundle')
 })
 
-test('常驻 idle 视频：位图形象闲时用 3.75s 循环，素材走 host 直供', () => {
+test('常驻状态视频：每个状态都用循环 WebM，素材走 host 直供', () => {
   const { get } = loadSources(['characters.js'])
-  const idle = get('petIdleVideo')('lulu')
-  assert.ok(idle, '内置噜噜应有常驻 idle 视频')
+  const idle = get('petStateVideo')('lulu', 'idle')
+  assert.ok(idle, '内置噜噜应有闲时状态视频')
   assert.match(idle.url, /^__DSH_PET_ASSET_IDLE_LOOP__$/, '占位符名要与 assets/idle-loop.webm 对应')
   assert.ok(idle.seconds > 2 && idle.seconds < 6, `idle 循环时长不合理：${idle.seconds}s`)
-  assert.equal(get('petIdleVideo')('nope'), null, '未知形象不要凭空造出视频')
+  assert.equal(get('petStateVideo')('nope', 'idle'), null, '未知形象不要凭空造出视频')
+
+  // 六个状态都要有视频：没有专属素材的复用 idle，但绝不退回静态图集
+  const states = ['idle', 'thinking', 'alert', 'celebrate', 'focus', 'sleep']
+  for (const name of states) {
+    const video = get('petStateVideo')('lulu', name)
+    assert.ok(video, `状态 ${name} 缺少循环视频`)
+    assert.ok(video.seconds > 0.4, `状态 ${name} 的视频时长不合理：${video.seconds}s`)
+    if (video.rate !== undefined) assert.ok(video.rate > 0.3 && video.rate < 1.6, `状态 ${name} 的播放速度不合理：${video.rate}`)
+  }
+  // 有专属素材的两个状态不能回落到 idle，否则「换状态」在画面上看不出来
+  assert.match(get('petStateVideo')('lulu', 'alert').url, /STATE_HOP/)
+  assert.match(get('petStateVideo')('lulu', 'celebrate').url, /STATE_CHEER/)
 
   const markup = get('petSpriteMarkup')('lulu')
-  assert.match(markup, /class="dsh-pet-idle"/, '位图形象的 DOM 要有 idle 视频层')
+  assert.match(markup, /class="dsh-pet-state"/, '位图形象的 DOM 要有状态视频层')
 
-  const asset = join(ROOT, 'assets', 'idle-loop.webm')
-  assert.ok(existsSync(asset), '缺少 assets/idle-loop.webm')
-  const bytes = readFileSync(asset).byteLength
-  assert.ok(bytes > 20_000 && bytes < 400_000, `idle 视频 ${(bytes / 1024).toFixed(0)}KB 超出合理范围`)
+  for (const [file, min, max] of [
+    ['idle-loop.webm', 20_000, 400_000],
+    ['state-hop.webm', 5_000, 400_000],
+    ['state-cheer.webm', 5_000, 400_000],
+  ]) {
+    const asset = join(ROOT, 'assets', file)
+    assert.ok(existsSync(asset), `缺少 assets/${file}`)
+    const bytes = readFileSync(asset).byteLength
+    assert.ok(bytes > min && bytes < max, `${file} ${(bytes / 1024).toFixed(0)}KB 超出合理范围`)
+  }
 
   const bundle = read('client.js')
-  assert.match(bundle, /\/pet\/assets\/idle-loop\.webm/, 'bundle 里要有 idle 视频 URL')
+  for (const url of ['idle-loop.webm', 'state-hop.webm', 'state-cheer.webm']) {
+    assert.ok(bundle.includes(`/pet/assets/${url}`), `bundle 里要有 ${url} 的 URL`)
+  }
 })
 
 test('构建产物：素材全部走 /pet/assets，引用的文件都在磁盘上', () => {

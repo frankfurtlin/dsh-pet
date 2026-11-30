@@ -259,39 +259,62 @@ function petCreateOverlay(deps) {
 
   const effectiveState = () => state.reaction ?? state.base
 
-  /** 常驻 idle 视频层（只有 IDLE_VIDEO 的形象才有这个元素）。 */
-  const idleVideoLayer = () => figure.querySelector('.dsh-pet-idle')
-
-  /** idle 视频解码失败过一次就别再试，退回位图 idle 帧。 */
-  let idleVideoBroken = false
+  /** 常驻状态视频层（只有登记了状态视频的位图形象才有这个元素）。 */
+  const stateVideoLayer = () => figure.querySelector('.dsh-pet-state')
 
   /**
-   * 常驻 idle 视频：闲着的时候用一条循环 WebM 顶掉位图 idle 帧（6 帧 steps 换帧
-   * 看久了像定格），比图集连贯得多。
+   * 解码失败过的素材 URL 就别再试，直接退回图集那一层。
    *
-   * 让位规则与注视一致：动作、拖拽、注视、关动效（或系统要求减少动态效果）时都不放，
-   * 交给原有渲染 —— 否则注视帧、动作视频会和 idle 视频叠在一起。
+   * 用 Set 而不是布尔：现在不同状态挂的是不同素材（idle / 蹦跳 / 拍手），
+   * 一条坏了不该连累其它状态。
    */
-  const syncIdleVideo = () => {
-    const layer = idleVideoLayer()
+  const brokenStateVideos = new Set()
+
+  /**
+   * play() 被拒绝时的处理。
+   *
+   * 换源（换状态）会打断上一次 play()，浏览器给的是 AbortError「interrupted by a new
+   * load request」；自动播放策略拦下的是 NotAllowedError。这两种都**不是素材坏了**，
+   * 把它们当成素材损坏会把那条视频在这一页永久拉黑 —— idle 被 state-hop 顶掉一次就废掉。
+   * 真正的解码/网络错误交给 onerror。
+   */
+  const playFailed = (error) => {
+    const name = error?.name ?? ''
+    if (name === 'AbortError' || name === 'NotAllowedError') return
+    const url = stateVideoLayer()?.getAttribute('src') ?? ''
+    if (url) brokenStateVideos.add(url)
+    root.removeAttribute('data-state-video')
+  }
+
+  /**
+   * 常驻状态视频：**每一个状态都用循环 WebM 顶掉图集帧**。
+   *
+   * 图集协议一个状态只有 4~6 帧、`steps(1)` 硬切，看久了就是幻灯片；更糟的是图集是扁平
+   * 2D、动作视频是 3D 渲染，agent 一开始干活画风就会跳一次。所以状态本身也走视频：
+   * 同一套 384×416 画布，换状态 = 换一条循环，画风和 idle 始终一致，任何状态都在动。
+   *
+   * 让位规则与注视一致：动作表演、拖拽、注视、关动效（或系统要求减少动态效果）时不放，
+   * 交给原有渲染 —— 否则注视帧、动作视频会和它叠在一起。
+   */
+  const syncStateVideo = () => {
+    const layer = stateVideoLayer()
     if (!layer) return
-    const video = petIdleVideo(root.getAttribute('data-char') ?? '')
-    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
     const stateName = effectiveState()
+    const video = petStateVideo(root.getAttribute('data-char') ?? '', stateName)
+    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
     const wanted = Boolean(video)
-      && !idleVideoBroken
+      && !brokenStateVideos.has(video.url)
       && root.getAttribute('data-motion') !== 'off'
       && !reduced
       && !state.action
       && !state.drag
       && root.getAttribute('data-gaze') !== 'look'
-      && (stateName === 'idle' || stateName === 'sleep')
     if (!wanted) {
-      if (root.hasAttribute('data-idle-video')) {
+      if (root.hasAttribute('data-state-video')) {
         try {
           layer.pause()
         } catch {}
-        root.removeAttribute('data-idle-video')
+        root.removeAttribute('data-state-video')
       }
       return
     }
@@ -300,21 +323,16 @@ function petCreateOverlay(deps) {
       layer.load()
       // onerror 是单值属性：只在挂新 src 时设一次，不会越挂越多
       layer.onerror = () => {
-        idleVideoBroken = true
-        root.removeAttribute('data-idle-video')
+        brokenStateVideos.add(video.url)
+        root.removeAttribute('data-state-video')
       }
     }
-    // 睡觉时放慢，像呼吸变缓；清醒时按原速
-    layer.playbackRate = stateName === 'sleep' ? 0.55 : 1
-    root.setAttribute('data-idle-video', '')
+    // 同一段素材按状态改速度：睡觉放慢犯困、专注略慢、干活略快
+    layer.playbackRate = Number(video.rate) > 0 ? Number(video.rate) : 1
+    root.setAttribute('data-state-video', '')
     if (layer.paused) {
       const played = layer.play()
-      if (played && typeof played.catch === 'function') {
-        played.catch(() => {
-          idleVideoBroken = true
-          root.removeAttribute('data-idle-video')
-        })
-      }
+      if (played && typeof played.catch === 'function') played.catch(playFailed)
     }
   }
 
@@ -374,7 +392,7 @@ function petCreateOverlay(deps) {
     // 所以两个都要摘干净，否则会残留某一格的静态画面。
     if (element.style.animation) element.style.animation = ''
     if (element.style.backgroundPosition) element.style.backgroundPosition = ''
-    syncIdleVideo()
+    syncStateVideo()
   }
 
   /** 按指针相对宠物中心的方向挑一格注视帧。离得太近（dead zone）就回到 idle 动画。 */
@@ -416,7 +434,7 @@ function petCreateOverlay(deps) {
       root.setAttribute('data-gaze', 'look')
       element.style.animation = 'none'
       element.style.backgroundPosition = `${cell.x}px ${cell.y}px`
-      syncIdleVideo()
+      syncStateVideo()
       return
     }
 
@@ -476,7 +494,7 @@ function petCreateOverlay(deps) {
     root.setAttribute('data-state', effectiveState())
     syncSpriteAction()
     updateGaze()
-    syncIdleVideo()
+    syncStateVideo()
     const { pending, unread } = state.facts
     const count = pending + unread
     badge.textContent = String(count > 99 ? '99+' : count)
@@ -867,7 +885,7 @@ function petCreateOverlay(deps) {
     root.setAttribute('data-state', 'drag')
     dragDirection = 'right'
     syncSpriteAction()
-    syncIdleVideo()
+    syncStateVideo()
     window.addEventListener('pointermove', onPointerMove)
     window.addEventListener('pointerup', onPointerUp, { once: true })
     window.addEventListener('pointercancel', onPointerUp, { once: true })

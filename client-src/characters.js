@@ -525,14 +525,14 @@ function petSpriteMarkup(id) {
   // 后两层是「原生动作」：优先用一条透明视频（<video>），播不了再退回胶片条
   // （横向 WebP + 逐帧 background-position）。都是动作期间盖住位图本体。
   // 第三层是常驻 idle 视频：位图形象闲时用它顶掉图集 idle 帧，动作/注视/拖拽时让位
-  const idle = petIdleVideo(id)
-  const idleVideo = idle
-    ? `<video class="dsh-pet-idle" data-sprite-idle="${id}" muted loop playsinline preload="none" aria-hidden="true"></video>`
+  const stateVideo = petStateVideo(id, 'idle')
+  const stateLayer = stateVideo
+    ? `<video class="dsh-pet-state" data-sprite-state="${id}" muted loop playsinline preload="none" aria-hidden="true"></video>`
     : ''
   return `<div class="dsh-pet-sprite" data-sprite="${id}" data-action="idle" aria-hidden="true"></div>`
     + `<div class="dsh-pet-clip" data-sprite-clip="${id}" aria-hidden="true"></div>`
     + `<video class="dsh-pet-video" data-sprite-video="${id}" muted playsinline preload="none" aria-hidden="true"></video>`
-    + idleVideo
+    + stateLayer
 }
 
 /** 设置页卡片里的小预览（矢量走 SVG，位图取图集第一格，自备图直接缩略）。 */
@@ -592,16 +592,37 @@ function petActionVideo(characterId, actionId) {
 }
 
 /**
- * 常驻 idle 视频：3.75s 透明 WebM 循环（assets/idle-loop.webm）。
+ * 状态视频表：state → 一条循环播放的透明 WebM。
  *
- * 图集 idle 只有 6 帧、靠 CSS steps 换帧，看久了像定格；这条是真实建模噜噜的连续
- * 呼吸/眨眼（images/lulu-idle-src/idle3.mp4 里 60 帧循环段，首尾差 1.31）。画布与动作视频同一套，
- * 闲时切到动作不跳位置；关动效 / 注视 / 拖拽时让位回图集帧。
+ * 为什么状态也要视频：图集协议一个状态只有 4~6 帧，`steps(1)` 换帧就是幻灯片；而且图集是
+ * 扁平 2D、动作视频是 3D 渲染，agent 一开始干活（thinking）画风就跳一次。把常驻状态也交给
+ * 视频后，同一套 384×416 画布、同一种渲染风格，换状态只是换一条循环 —— 任何状态下噜噜都在动。
+ *
+ * `rate` 是同一段素材在不同状态下的播放速度：睡觉放慢像犯困、专注略慢、干活略快。
+ * 没有专属素材的状态复用 idle 那条，至少保证「一直在动」，而不是退回静态图集。
+ *
+ * 素材：idle/state-hop/state-cheer 都是 384×416 的透明 VP9（与动作视频同一套画布协议），
+ * 由动作视频切出能首尾相接的循环段（hop 0–15 帧、cheer 17–43 帧），`scripts/` 下可复现。
  */
-const IDLE_VIDEO = { url: '__DSH_PET_ASSET_IDLE_LOOP__', seconds: 3.75 }
+const PET_STATE_VIDEOS = {
+  idle: { url: '__DSH_PET_ASSET_IDLE_LOOP__', seconds: 3.75 },
+  sleep: { url: '__DSH_PET_ASSET_IDLE_LOOP__', seconds: 3.75, rate: 0.55 },
+  focus: { url: '__DSH_PET_ASSET_IDLE_LOOP__', seconds: 3.75, rate: 0.85 },
+  thinking: { url: '__DSH_PET_ASSET_IDLE_LOOP__', seconds: 3.75, rate: 1.08 },
+  // 提醒（待审批 / 出错）：蹦跳。这条动作本来就是「喂，看这里」，而且没有道具
+  alert: { url: '__DSH_PET_ASSET_STATE_HOP__', seconds: 0.67, rate: 0.85 },
+  // 完成：拍手。同样无道具，语义正好
+  celebrate: { url: '__DSH_PET_ASSET_STATE_CHEER__', seconds: 1.13 },
+}
 
+function petStateVideo(characterId, state) {
+  if (!petRegisteredSprite(characterId)) return null
+  return PET_STATE_VIDEOS[state] ?? null
+}
+
+/** 闲时的状态视频（旧调用点 / 单测用这个名字）。 */
 function petIdleVideo(characterId) {
-  return petRegisteredSprite(characterId) ? IDLE_VIDEO : null
+  return petStateVideo(characterId, 'idle')
 }
 
 /** 胶片条 CSS：每只位图形象 × 每个回退动作各生成一份逐帧关键帧。 */

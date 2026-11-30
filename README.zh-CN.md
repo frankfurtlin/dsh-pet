@@ -238,7 +238,45 @@ python3 scripts/video-to-clip.py --in ~/.hermes/cache/scratch/act/cheer.mp4 --ac
 
 2026-11-05 已按这条路线迁完：`client.js` 从 3,662.9KB（内联）降到 **213 KB**（只留 URL，`<video preload="none">` 动作触发才拉），渲染层一行没动，只改了 `scripts/build.mjs` 与 host 半。
 
-**常驻 idle 视频**：`images/lulu-idle-src/idle3.mp4`（960×960 / 16fps / 81 帧）扫循环段取**第 5–64 帧 = 60 帧 @16fps = 3.75s（首尾差 1.31）**，经 `video-to-webm.py` 转成 `assets/idle-loop.webm`（116 KB，384×416，alpha 覆盖 0.545，角色高 396 / 基线 406，和动作视频同一套画布协议）。`characters.js` 里 `petIdleVideo()` 给内置位图形象返回这一条（原先按形象登记的 `PET_IDLE_VIDEOS` 表已删），`overlay.js` 的 `syncIdleVideo()` 在闲时给 `.dsh-pet-idle` 挂 `data-idle-video`、按 state 设 `playbackRate`（睡觉 0.55 倍速），动作 / 注视 / 拖拽 / 关动效 / `prefers-reduced-motion` 时一律让位给图集渲染（否则会和动作视频叠着播）。视频不可用（解码失败 / 关动效）时落回图集第 0 行那 6 帧手绘 idle。
+**常驻状态视频（2026-11-30）：每个状态都用循环 WebM，任何状态下噜噜都在动。**
+
+之前只有 idle 和 sleep 走视频，`thinking` / `alert` / `celebrate` / `focus` 走图集。问题是图集一个状态只有 4~6 帧、`steps(1)` 硬切，而且图集是扁平 2D、视频是 3D 渲染 —— **agent 一开始干活，画风就跳一次，动作也退回幻灯片**，而这恰好是用户盯着它的时间。现在六个状态全部走视频：
+
+| 状态 | 素材 | 播放速度 | 说明 |
+|---|---|---|---|
+| `idle` | `assets/idle-loop.webm` | 1× | 3.75s 循环呼吸 |
+| `sleep` | 同上 | 0.55× | 放慢像犯困 |
+| `focus` | 同上 | 0.85× | 略慢、安静 |
+| `thinking` | 同上 | 1.08× | 略快，和 idle 区分开 |
+| `alert` | `assets/state-hop.webm` | 0.85× | 蹦跳（无道具的通用动作，语义就是「看这里」） |
+| `celebrate` | `assets/state-cheer.webm` | 1× | 拍手 |
+
+没有专属素材的状态复用 idle 那条，**宁可复用也不退回静态图集** —— 只要在动就比定格强。素材表在 `client-src/characters.js` 的 `PET_STATE_VIDEOS`，换素材 = 改一行。
+
+状态视频与动作视频共用同一套 384×416 画布协议，所以换状态不跳位、换尺寸不跳大小。让位规则不变：动作表演、拖拽、注视、关动效（或 `prefers-reduced-motion`）时让给原有渲染。
+
+**循环段怎么切**（`scripts/cut-state-loop.py`，从已有动作视频里切，可复现）：
+
+```bash
+# 先扫这个素材最「首尾相接」的窗口
+python3 scripts/cut-state-loop.py --src assets/anim-hop.webm --scan
+# 再按扫出来的窗口切（start:end，end 不含）
+python3 scripts/cut-state-loop.py --src assets/anim-hop.webm   --frames 0:16  --out assets/state-hop.webm
+python3 scripts/cut-state-loop.py --src assets/anim-cheer.webm --frames 17:44 --out assets/state-cheer.webm
+```
+
+**两个坑（都踩过）**：
+
+1. **必须显式 `-c:v libvpx-vp9` 解码**。ffmpeg 默认的 VP9 解码器会丢掉 AlphaMode 那一层透明，重新编码出来的视频在浏览器里就是一块绿底方块；脚本里已经写死，手敲 ffmpeg 时别漏。
+2. **`play()` 被 `AbortError` 拒绝不等于素材坏了**。换状态要换源，换源会打断上一次 `play()`，浏览器给的是 `AbortError: interrupted by a new load request`。老代码把所有 reject 都记进「素材损坏」，于是 idle 被 state-hop 顶掉一次之后，这条视频在这一页就再也放不出来了（表现正是「切到 thinking 又变回静态图集」）。现在只把 `onerror`（真实解码/网络错误）算损坏，`AbortError` / `NotAllowedError` 直接忽略。
+
+**idle 循环段重切（2026-11-30）**：原来取第 5–64 帧，转出来首尾帧差 **8.94**，每 3.75 秒呼吸循环会「弹」一下；扫完源视频 81 帧所有窗口后改取第 3–62 帧，同一指标降到 **1.30**：
+
+```bash
+python3 scripts/video-to-webm.py --video images/lulu-idle-src/idle3.mp4 \
+    --action idle --start 2 --frames 60 --fps 16 --out assets/idle-loop.webm
+```
+
 
 ## 素材来源与许可
 
@@ -343,7 +381,7 @@ client-src/
   settings.js          设置面板（React，官方槽位用）
   main.js              接线：样式注入、槽位注册、就地设置浮层
 styles/pet.css         全部样式（只覆盖 --dsw-* token）
-assets/                直供素材：lulu.webp（图集）、anim-*.webm（12 条动作）、idle-loop.webm（116KB 常驻 idle）、clip-cheer.webp（回退胶片条）
+assets/                直供素材：lulu.webp（图集）、anim-*.webm（12 条动作）、idle-loop.webm（状态循环：idle/sleep/focus/thinking）、state-*.webm（alert/celebrate）、clip-cheer.webp（回退胶片条）
 scripts/build.mjs      拼包 + 三重校验（语法 / token 名 / 占位符）+ 素材预算闸门
 scripts/verify-ui.mjs  浏览器验收 154 项断言 + 截图 + JSON 报告
 scripts/build.config.json  ui-theme bundle 候选路径（token 校验用）
@@ -352,6 +390,7 @@ scripts/import-anim.py     gif/短视频 → 抠底/对齐 → 循环动图素�
 scripts/pack-sprite.mjs    社区图集 → PET_CHARACTERS 条目
 scripts/video-to-atlas.py  绿幕动作视频 → 图集某一行（8×11 协议）
 scripts/video-to-webm.py   绿幕动作视频 → 透明 WebM assets/anim-*.webm（原生动作）
+scripts/cut-state-loop.py  动作视频 → 状态循环 WebM assets/state-*.webm（挑首尾最像的窗口）
 scripts/video-to-clip.py   绿幕动作视频 → 横向胶片条 assets/clip-*.webp（回退）
 scripts/gen-scene.py       真实照片级场景合成（rembg + Pollinations + 影调匹配，实验）
 scripts/gen-edit.py        图生图换场景（硅基流动 Qwen-Image-Edit，实验）
@@ -388,6 +427,8 @@ images/lulu-idle-src/  常驻 idle 视频的源头素材（idle3.mp4 → assets/
 **为什么单击要 220ms 去抖。** 双击要跳一下，单击要摸头；不去抖的话双击会先触发一次摸头。去抖窗口内不重复计数，拖拽（移动 > 4px）也不会被当成点击。
 
 ## 验收记录
+
+2026-11-30（状态视频：任何状态都在动）：用户要求「噜噜任何时候都要有活感、最好是视频、能按系统状态切动作」。改法是把常驻状态从图集换成状态视频表 `PET_STATE_VIDEOS`（六个状态全覆盖，alert=蹦跳、celebrate=拍手、其余复用 idle 循环并按状态调速度），`overlay.js` 的 `syncIdleVideo` 相应改成 `syncStateVideo`，层名 `.dsh-pet-idle` → `.dsh-pet-state`、`data-idle-video` → `data-state-video`。素材用 `scripts/cut-state-loop.py` 从已有的 hop / cheer 动作视频里切出首尾相接的循环段（首尾差 1.35 / 2.02）。idle 循环段顺带重切（首尾差 8.94 → 1.30）。过程中挖出一个真 bug：换源时 `play()` 的 `AbortError` 被当成「素材损坏」，导致 idle 被别的状态顶掉一次后就永久拉黑、退回静态图集（实测 thinking 状态 `data-state-video=false`、`<video>` 停在 0.86s 不动）；修法是只认 `onerror`，忽略 `AbortError` / `NotAllowedError`。门禁：`npm test` **44/44**、`npm run verify` **154/154**。
 
 2026-11-13（合并成一只形象 + 代码/文档整理）：按用户要求删掉「噜噜（经典）」，`PET_CHARACTERS` 只剩一条 `lulu`（图集用原 pilot 的 `assets/lulu.webp`，原 `lulu-idle-v2.webp` 改名过来，上游原版图集与 `clip-hop.webp` 草稿一并删除）。素材表从「每个形象一套」合并成扁平结构：`PET_ACTION_VIDEOS` / `PET_ACTION_CLIPS` 直接按 actionId 查，`petIdleVideo()` 只给已登记的位图形象返回 idle 视频（新增 `petRegisteredSprite()` 严格判定，未知 id 不再凭空拿到素材），删掉 `petHasClips` / `petHasVideos` / `PET_IDLE_VIDEOS` 等死代码。老 localStorage 迁移换成 `dsh-pet:migrate:v2-single-lulu`（历史 `pilot` → `lulu`，只迁一次）。文件头与动作相关注释按现状重写。门禁：`npm test` **44/44**、`npm run verify` **154/154**（截图 `pet-cheer.png`；「来回切形象」回归在单形象下改成「连续应用设置不会叠出第二套本体层」）。
 ：用户报「有一个噜噜下蹲的动画，怎么蹲下来了，后面还有个噜噜，像是有两个一样，有点吓人」。根因不是素材也不是叠 CSS 过渡，而是**换形象时的旧节点没删干净**：`applySettings()` 靠一份 class 名单收集旧本体节点，而这一版新加的 `.dsh-pet-idle`（常驻 idle 视频，只出现在 pilot 的 markup 里）没进名单。在设置页 pilot → 经典 lulu → pilot 来回切之后，旧的那只 `<video>` 留在 `figure` 里；CSS 只认 root 上的 `[data-idle-video]`（不认节点身份），于是两个 `<video>` 同时 `display:block` —— 冻结在旧时间点的那个盖在新视频上，看起来就是「后面站着一只噜噜」。修法：不再维护 class 名单，改成记录「上一次真正插进 `figure` 的本体节点」（`renderedBodyNodes`），换形象时把新一批插在旧批原来的位置、再整体删旧批 —— 以后再加素材层也不会漏（同类问题已经第三次：`.dsh-pet-clip` → `.dsh-pet-video` → `.dsh-pet-idle`）。回归：`scripts/verify-ui.mjs` 新增「设置页里来回切形象不会留下旧图层（不会出现「两只噜噜」）」（pilot → lulu → pilot 连切两轮后断言 `.dsh-pet-idle` / `.dsh-pet-sprite` 各 1 个、可见本体层只有 1 个；两个形象在 11-13 合并成一只后，这条回归改成「连续应用设置不会叠出第二套本体层」）；`npm test` 修成 `node --test test/*.test.mjs`（原来只跑 `pet.test.mjs`，`assets`/`host` 的 21 个用例其实不在 `npm test` 里）。复验 **156/156**、单测 **44/44**。

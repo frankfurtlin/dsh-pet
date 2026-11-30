@@ -58,6 +58,8 @@ Click to pet (+1 intimacy, 220 ms debounce), double-click to hop. Drag her anywh
 
 The agent can call `pet_say` with a line of up to 40 characters, plus an optional action, so a long task can talk to you from the corner. The pet also writes a daily diary to `~/.dsh/pet-diary/<YYYY-MM-DD>.json`: turns, failures, tool calls, active time and session count.
 
+**Motion (2026-11-30).** Every state now plays a looping video instead of sprite frames. The sprite protocol gives a state only 4–6 frames, and since the atlas is flat 2D while the action clips are 3D render, the pet used to *change art style the moment the agent started working* — exactly when you are looking at it. `PET_STATE_VIDEOS` maps all six states to transparent WebM loops on the shared 384×416 canvas (`alert` = hop, `celebrate` = cheer, the rest reuse the idle loop at state-specific speeds), so switching state never changes style and the pet is always moving. Loop segments are cut from the existing action clips with `scripts/cut-state-loop.py`; the idle loop was re-cut too (first/last frame distance 8.94 → 1.30). Two traps are documented in the Chinese README: ffmpeg needs an explicit `-c:v libvpx-vp9` decoder or it drops the alpha layer, and a `play()` rejection with `AbortError` (caused by our own src switch) must not be treated as a broken asset — doing so permanently blacklisted the idle clip and silently fell back to the static atlas.
+
 ## Configuration
 
 There is no `dsh` config block and no environment variable you must set. Everything the user tunes is in the settings pane and stored per browser in `localStorage`:

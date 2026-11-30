@@ -860,7 +860,7 @@ async function main() {
       animation: style.animationName,
       backgroundSize: style.backgroundSize,
       servedImage: /^url\("https?:\/\/[^"]*\/pet\/assets\/lulu\.webp"\)/.test(style.backgroundImage),
-      idleLayers: root.querySelectorAll('.dsh-pet-idle').length,
+      idleLayers: root.querySelectorAll('.dsh-pet-state').length,
       // 11 行图集：缩略图按 8 列 × 11 行缩放
       thumbRule: styles.includes("[data-char='lulu'] .dsh-pet-sprite-thumb { background-size: 800% 1100%"),
       // 至少 lulu 一张（用户自备的 u-*/a-* 形象会合法增加）
@@ -869,7 +869,7 @@ async function main() {
   })
   check(WIDTHS[0].width, '位图噜噜走自己的动作表（idle 动画名带 lulu）', luluOnly.char === 'lulu' && luluOnly.animation === 'dsh-pet-sprite-lulu-idle', `data-char=${luluOnly.char} animation=${luluOnly.animation}`)
   check(WIDTHS[0].width, '图集走 host 直供', luluOnly.servedImage, `background-image=${luluOnly.servedImage}`)
-  check(WIDTHS[0].width, '位图噜噜挂了一层常驻 idle 视频（闲时顶掉图集 idle 帧）', luluOnly.idleLayers === 1, `idle 层=${luluOnly.idleLayers}`)
+  check(WIDTHS[0].width, '位图噜噜挂了一层常驻状态视频（顶掉图集帧）', luluOnly.idleLayers === 1, `idle 层=${luluOnly.idleLayers}`)
   check(WIDTHS[0].width, '位图缩略图按 11 行图集缩放（800%×1100%）', luluOnly.thumbRule, `backgroundSize=${luluOnly.backgroundSize}`)
 
   // ── 右键菜单落点：贴边（尤其右上角）不许被视口裁掉 ──────────────────
@@ -1162,8 +1162,8 @@ async function main() {
         size: style?.backgroundSize ?? null,
         videoDisplay: videoStyle?.display ?? null,
         videoSrc: (video?.getAttribute('src') ?? '').slice(0, 160),
-        idleActive: root.hasAttribute('data-idle-video'),
-        idleDisplay: layerDisplay('.dsh-pet-idle'),
+        idleActive: root.hasAttribute('data-state-video'),
+        idleDisplay: layerDisplay('.dsh-pet-state'),
         videoPaused: video?.paused ?? null,
         videoTime: video?.currentTime ?? null,
         videoDuration: video?.duration ?? null,
@@ -1186,7 +1186,7 @@ async function main() {
       char: root.getAttribute('data-char'),
       clips: root.querySelectorAll('.dsh-pet-clip').length,
       videos: root.querySelectorAll('.dsh-pet-video').length,
-      idles: root.querySelectorAll('.dsh-pet-idle').length,
+      idles: root.querySelectorAll('.dsh-pet-state').length,
       bodies: root.querySelectorAll('.dsh-pet-sprite').length,
     }
   })
@@ -1220,11 +1220,11 @@ async function main() {
       videoDisplay: getComputedStyle(video).display,
       clips: root.querySelectorAll('.dsh-pet-clip').length,
       videos: root.querySelectorAll('.dsh-pet-video').length,
-      idleLayers: root.querySelectorAll('.dsh-pet-idle').length,
-      idleDisplay: getComputedStyle(root.querySelector('.dsh-pet-idle')).display,
-      idleSrc: root.querySelector('.dsh-pet-idle')?.currentSrc ?? '',
-      idlePaused: root.querySelector('.dsh-pet-idle')?.paused ?? null,
-      idleDuration: root.querySelector('.dsh-pet-idle')?.duration ?? 0,
+      idleLayers: root.querySelectorAll('.dsh-pet-state').length,
+      idleDisplay: getComputedStyle(root.querySelector('.dsh-pet-state')).display,
+      idleSrc: root.querySelector('.dsh-pet-state')?.currentSrc ?? '',
+      idlePaused: root.querySelector('.dsh-pet-state')?.paused ?? null,
+      idleDuration: root.querySelector('.dsh-pet-state')?.duration ?? 0,
       spriteVisibility: getComputedStyle(sprite).visibility,
     }
   })
@@ -1242,7 +1242,7 @@ async function main() {
   )
   check(
     WIDTHS[0].width,
-    '闲时用常驻 idle 视频（3.75s 循环，顶掉图集 idle 帧）',
+    '闲时用状态视频（3.75s 循环，顶掉图集 idle 帧）',
     idleState.idleLayers === 1
       && idleState.idleDisplay === 'block'
       && /\/pet\/assets\/idle-loop\.webm/.test(idleState.idleSrc)
@@ -1274,13 +1274,13 @@ async function main() {
   await page.waitForTimeout(1200)
   const afterReapply = await page.evaluate(() => {
     const root = document.querySelector('[data-dsh-pet]')
-    const bodies = [...root.querySelectorAll('.dsh-pet-sprite, .dsh-pet-idle, .dsh-pet-video, .dsh-pet-clip')].filter((node) => {
+    const bodies = [...root.querySelectorAll('.dsh-pet-sprite, .dsh-pet-state, .dsh-pet-video, .dsh-pet-clip')].filter((node) => {
       const style = getComputedStyle(node)
       return style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) !== 0
     })
     return {
       char: root.getAttribute('data-char'),
-      idleLayers: root.querySelectorAll('.dsh-pet-idle').length,
+      idleLayers: root.querySelectorAll('.dsh-pet-state').length,
       sprites: root.querySelectorAll('.dsh-pet-sprite').length,
       visible: bodies.map((node) => node.className),
     }
@@ -1321,7 +1321,7 @@ async function main() {
   )
   check(
     WIDTHS[0].width,
-    '噜噜鼓掌：常驻 idle 视频让位（不和动作视频叠着播）',
+    '噜噜鼓掌：常驻状态视频让位（不和动作视频叠着播）',
     cheerState.idleActive === false && cheerState.idleDisplay === 'none',
     JSON.stringify({ idleActive: cheerState.idleActive, idleDisplay: cheerState.idleDisplay }),
   )
@@ -1358,14 +1358,14 @@ async function main() {
     const root = document.querySelector('[data-dsh-pet]')
     const sprite = root.querySelector('.dsh-pet-sprite')
     const video = root.querySelector('.dsh-pet-video')
-    const idle = root.querySelector('.dsh-pet-idle')
+    const idle = root.querySelector('.dsh-pet-state')
     return {
       active: root.hasAttribute('data-clip-active'),
       act: root.getAttribute('data-act'),
       visibility: sprite ? getComputedStyle(sprite).visibility : null,
       videoDisplay: video ? getComputedStyle(video).display : null,
       videoPaused: video?.paused ?? null,
-      idleActive: root.hasAttribute('data-idle-video'),
+      idleActive: root.hasAttribute('data-state-video'),
       idleDisplay: idle ? getComputedStyle(idle).display : null,
     }
   })

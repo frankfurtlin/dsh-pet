@@ -163,11 +163,11 @@
 }
 
 /**
- * 常驻 idle 视频（内置位图形象都有）：闲时用一条 3.75s 透明 WebM 循环顶掉图集
+ * 常驻状态视频（内置位图形象都有）：闲时用一条 3.75s 透明 WebM 循环顶掉图集
  * idle 帧。与动作视频同一套 384×416 画布，摆成 192×208 的层就能和本体对齐；
  * 动作（data-clip-active）、注视、拖拽、关动效时都不显示，交给原渲染。
  */
-.dsh-pet-idle {
+.dsh-pet-state {
   position: absolute;
   left: 50%;
   bottom: 0;
@@ -181,16 +181,16 @@
   display: none;
 }
 
-[data-dsh-pet][data-idle-video] .dsh-pet-idle {
+[data-dsh-pet][data-state-video] .dsh-pet-state {
   display: block;
 }
 
 /* idle 视频接管时藏起位图本体；动作层接管时又把 idle 视频藏回去，避免两层叠着播 */
-[data-dsh-pet][data-idle-video]:not([data-clip-active]) .dsh-pet-sprite {
+[data-dsh-pet][data-state-video]:not([data-clip-active]) .dsh-pet-sprite {
   visibility: hidden;
 }
 
-[data-dsh-pet][data-clip-active] .dsh-pet-idle {
+[data-dsh-pet][data-clip-active] .dsh-pet-state {
   display: none;
 }
 
