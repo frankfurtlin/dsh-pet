@@ -682,11 +682,6 @@ async function main() {
       width: Math.round(rect.width),
       height: Math.round(rect.height),
       actionCount: (keyframes.match(/@keyframes dsh-pet-sprite-lulu-/g) ?? []).length,
-      // 过渡层（ghost）：每个动作额外两组 keyframes（next 背景 + spike 透明度）
-      crossfadeCount: (keyframes.match(/@keyframes dsh-pet-sprite-lulu-[a-zA-Z]+-(next|spike) \{/g) ?? []).length,
-      ghostDisplay: getComputedStyle(root.querySelector('.dsh-pet-sprite-ghost')).display,
-      ghostAnimation: getComputedStyle(root.querySelector('.dsh-pet-sprite-ghost')).animationName,
-      smooth: root.getAttribute('data-smooth'),
       hasIdleSlow: keyframes.includes('dsh-pet-sprite-lulu-idleSlow'),
       positions: keyframes.length,
     }
@@ -742,8 +737,7 @@ async function main() {
   check(WIDTHS[0].width, '默认动作是 idle', sprite.action === 'idle', `data-action=${sprite.action}`)
   const durationMs = Math.round(parseFloat(sprite.duration) * (sprite.duration.endsWith('ms') ? 1 : 1000))
   check(WIDTHS[0].width, 'idle 关键帧绑定且一轮 1100ms', sprite.animation === 'dsh-pet-sprite-lulu-idle' && durationMs === 1100, `${sprite.animation} ${sprite.duration}`)
-  check(WIDTHS[0].width, '动作表生成完整（9 动作 + 慢速 idle，每组带过渡层 keyframes）', sprite.actionCount === 30 && sprite.crossfadeCount === 20 && sprite.hasIdleSlow, `${sprite.actionCount} 个 keyframes（过渡层 ${sprite.crossfadeCount}）`)
-  check(WIDTHS[0].width, '过渡层已挂上（位图形象 + 开了动效才挂）', sprite.smooth !== null && sprite.ghostDisplay === 'block' && /next/.test(sprite.ghostAnimation ?? ''), `data-smooth=${sprite.smooth} ghost=${sprite.ghostDisplay} anim=${sprite.ghostAnimation}`)
+  check(WIDTHS[0].width, '动作表生成完整（9 动作 + 慢速 idle）', sprite.actionCount === 10 && sprite.hasIdleSlow, `${sprite.actionCount} 个 keyframes`)
   check(WIDTHS[0].width, '尺寸 136 档下缩放比正确', Math.abs(Number(sprite.scale) - 136 / 208) < 0.01, `scale=${sprite.scale}`)
   check(WIDTHS[0].width, '位图按比例渲染', Math.abs(sprite.height - 136) <= 2 && Math.abs(sprite.width - Math.round(192 * (136 / 208))) <= 2, `${sprite.width}×${sprite.height}px`)
 
