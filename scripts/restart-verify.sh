@@ -5,11 +5,12 @@
 # 结果写 /opt/dsh/dsh-pet/state/restart-<ts>.{log,md}
 set -u
 
-# 仓库根按脚本位置推导；家目录与 dsh-ext 也不写死（本机工具，可用 DSH_EXT 覆盖）。
+# 仓库根按脚本位置推导；家目录也不写死。旧的内核补丁 CLI 已删除（2026-11-30），
+# 需要时可用 DSH_EXT 指向任意替代品，否则跳过补丁那一步。
 PET_DIR=$(cd "$(dirname "$0")/.." && pwd)
 STATE_DIR=$PET_DIR/state
 HOME_DIR=${HOME:-$(cd ~ && pwd)}
-DSH_EXT=${DSH_EXT:-$HOME_DIR/.local/bin/dsh-ext}
+DSH_EXT=${DSH_EXT:-}
 UNIT=deepseek-harness.service
 TS=$(date +%Y%m%d-%H%M%S)
 LOG=$STATE_DIR/restart-$TS.log
@@ -40,7 +41,8 @@ sleep 3
 
 ACTIVE=$(systemctl is-active "$UNIT" 2>/dev/null || echo unknown)
 AFTER=$(dsh --version 2>/dev/null || echo unknown)
-PATCH=$("$DSH_EXT" patch 2>/dev/null | tr '\n' ' ')
+PATCH="（无补丁工具）"
+if [ -x "$DSH_EXT" ]; then PATCH=$("$DSH_EXT" patch 2>/dev/null | tr '\n' ' '); fi
 say "服务状态：$ACTIVE"
 say "重启后 dsh 版本：$AFTER"
 say "内核补丁：$PATCH"

@@ -144,7 +144,9 @@ async function main() {
     // 同一类偶发：验收脚本要反复 reload 页面，dsh-client-ui-cordis 每次启动都会拉一次
     // 插件清单，网关偶尔回 Failed to fetch（与宠物插件无关），同样放过。
     if (/\[ui-cordis\] reading the Cordis inventory failed/.test(text)) return
-    if (/\/api\/dsh-passwords\/state/.test(text) || /\/gateway\/api\/messages/.test(text)) return
+    // 旧登录网关 dsh-passwords（3081）已于 2026-11-27 下线，其 /api/dsh-passwords/* 噪声源随之消失；
+    // 只保留其它插件仍可能打出的 /gateway/* 噪声。
+    if (/\/gateway\/api\/messages/.test(text)) return
     consoleErrors.push(text)
   })
   page.on('pageerror', (error) => consoleErrors.push(`pageerror: ${error.message}`))
@@ -680,6 +682,11 @@ async function main() {
       width: Math.round(rect.width),
       height: Math.round(rect.height),
       actionCount: (keyframes.match(/@keyframes dsh-pet-sprite-lulu-/g) ?? []).length,
+      // 过渡层（ghost）：每个动作额外两组 keyframes（next 背景 + spike 透明度）
+      crossfadeCount: (keyframes.match(/@keyframes dsh-pet-sprite-lulu-[a-zA-Z]+-(next|spike) \{/g) ?? []).length,
+      ghostDisplay: getComputedStyle(root.querySelector('.dsh-pet-sprite-ghost')).display,
+      ghostAnimation: getComputedStyle(root.querySelector('.dsh-pet-sprite-ghost')).animationName,
+      smooth: root.getAttribute('data-smooth'),
       hasIdleSlow: keyframes.includes('dsh-pet-sprite-lulu-idleSlow'),
       positions: keyframes.length,
     }
@@ -735,7 +742,8 @@ async function main() {
   check(WIDTHS[0].width, '默认动作是 idle', sprite.action === 'idle', `data-action=${sprite.action}`)
   const durationMs = Math.round(parseFloat(sprite.duration) * (sprite.duration.endsWith('ms') ? 1 : 1000))
   check(WIDTHS[0].width, 'idle 关键帧绑定且一轮 1100ms', sprite.animation === 'dsh-pet-sprite-lulu-idle' && durationMs === 1100, `${sprite.animation} ${sprite.duration}`)
-  check(WIDTHS[0].width, '动作表生成完整（9 动作 + 慢速 idle）', sprite.actionCount === 10 && sprite.hasIdleSlow, `${sprite.actionCount} 个 keyframes`)
+  check(WIDTHS[0].width, '动作表生成完整（9 动作 + 慢速 idle，每组带过渡层 keyframes）', sprite.actionCount === 30 && sprite.crossfadeCount === 20 && sprite.hasIdleSlow, `${sprite.actionCount} 个 keyframes（过渡层 ${sprite.crossfadeCount}）`)
+  check(WIDTHS[0].width, '过渡层已挂上（位图形象 + 开了动效才挂）', sprite.smooth !== null && sprite.ghostDisplay === 'block' && /next/.test(sprite.ghostAnimation ?? ''), `data-smooth=${sprite.smooth} ghost=${sprite.ghostDisplay} anim=${sprite.ghostAnimation}`)
   check(WIDTHS[0].width, '尺寸 136 档下缩放比正确', Math.abs(Number(sprite.scale) - 136 / 208) < 0.01, `scale=${sprite.scale}`)
   check(WIDTHS[0].width, '位图按比例渲染', Math.abs(sprite.height - 136) <= 2 && Math.abs(sprite.width - Math.round(192 * (136 / 208))) <= 2, `${sprite.width}×${sprite.height}px`)
 
