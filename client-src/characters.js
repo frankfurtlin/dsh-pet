@@ -605,14 +605,14 @@ function petActionVideo(characterId, actionId) {
  * 由动作视频切出能首尾相接的循环段（hop 0–15 帧、cheer 17–43 帧），`scripts/` 下可复现。
  */
 const PET_STATE_VIDEOS = {
-  idle: { url: '__DSH_PET_ASSET_IDLE_LOOP__', seconds: 3.75 },
-  sleep: { url: '__DSH_PET_ASSET_IDLE_LOOP__', seconds: 3.75, rate: 0.55 },
-  focus: { url: '__DSH_PET_ASSET_IDLE_LOOP__', seconds: 3.75, rate: 0.85 },
-  thinking: { url: '__DSH_PET_ASSET_IDLE_LOOP__', seconds: 3.75, rate: 1.08 },
-  // 提醒（待审批 / 出错）：蹦跳。这条动作本来就是「喂，看这里」，而且没有道具
-  alert: { url: '__DSH_PET_ASSET_STATE_HOP__', seconds: 0.67, rate: 0.85 },
-  // 完成：拍手。同样无道具，语义正好
-  celebrate: { url: '__DSH_PET_ASSET_STATE_CHEER__', seconds: 1.13 },
+  idle: { url: '__DSH_PET_ASSET_STATE_IDLE__', seconds: 5.02 },
+  sleep: { url: '__DSH_PET_ASSET_STATE_IDLE__', seconds: 5.02, rate: 0.55 },
+  focus: { url: '__DSH_PET_ASSET_STATE_IDLE__', seconds: 5.02, rate: 0.85 },
+  thinking: { url: '__DSH_PET_ASSET_STATE_THINKING__', seconds: 5.02, rate: 1.0 },
+  // 提醒（待审批 / 出错）：抬头抬起前爪招呼
+  alert: { url: '__DSH_PET_ASSET_STATE_ALERT__', seconds: 5.02, rate: 0.9 },
+  // 完成：原地蹦跳拍手
+  celebrate: { url: '__DSH_PET_ASSET_STATE_CELEBRATE__', seconds: 5.02 },
 }
 
 function petStateVideo(characterId, state) {

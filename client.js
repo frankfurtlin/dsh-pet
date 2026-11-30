@@ -621,14 +621,14 @@ function petActionVideo(characterId, actionId) {
  * 由动作视频切出能首尾相接的循环段（hop 0–15 帧、cheer 17–43 帧），`scripts/` 下可复现。
  */
 const PET_STATE_VIDEOS = {
-  idle: { url: '/pet/assets/idle-loop.webm', seconds: 3.75 },
-  sleep: { url: '/pet/assets/idle-loop.webm', seconds: 3.75, rate: 0.55 },
-  focus: { url: '/pet/assets/idle-loop.webm', seconds: 3.75, rate: 0.85 },
-  thinking: { url: '/pet/assets/idle-loop.webm', seconds: 3.75, rate: 1.08 },
-  // 提醒（待审批 / 出错）：蹦跳。这条动作本来就是「喂，看这里」，而且没有道具
-  alert: { url: '/pet/assets/state-hop.webm', seconds: 0.67, rate: 0.85 },
-  // 完成：拍手。同样无道具，语义正好
-  celebrate: { url: '/pet/assets/state-cheer.webm', seconds: 1.13 },
+  idle: { url: '/pet/assets/state-idle.webm', seconds: 5.02 },
+  sleep: { url: '/pet/assets/state-idle.webm', seconds: 5.02, rate: 0.55 },
+  focus: { url: '/pet/assets/state-idle.webm', seconds: 5.02, rate: 0.85 },
+  thinking: { url: '/pet/assets/state-thinking.webm', seconds: 5.02, rate: 1.0 },
+  // 提醒（待审批 / 出错）：抬头抬起前爪招呼
+  alert: { url: '/pet/assets/state-alert.webm', seconds: 5.02, rate: 0.9 },
+  // 完成：原地蹦跳拍手
+  celebrate: { url: '/pet/assets/state-celebrate.webm', seconds: 5.02 },
 }
 
 function petStateVideo(characterId, state) {

@@ -219,7 +219,7 @@ test('常驻状态视频：每个状态都用循环 WebM，素材走 host 直供
   const { get } = loadSources(['characters.js'])
   const idle = get('petStateVideo')('lulu', 'idle')
   assert.ok(idle, '内置噜噜应有闲时状态视频')
-  assert.match(idle.url, /^__DSH_PET_ASSET_IDLE_LOOP__$/, '占位符名要与 assets/idle-loop.webm 对应')
+  assert.match(idle.url, /^__DSH_PET_ASSET_STATE_IDLE__$/, '占位符名要与 assets/state-idle.webm 对应')
   assert.ok(idle.seconds > 2 && idle.seconds < 6, `idle 循环时长不合理：${idle.seconds}s`)
   assert.equal(get('petStateVideo')('nope', 'idle'), null, '未知形象不要凭空造出视频')
 
@@ -231,17 +231,19 @@ test('常驻状态视频：每个状态都用循环 WebM，素材走 host 直供
     assert.ok(video.seconds > 0.4, `状态 ${name} 的视频时长不合理：${video.seconds}s`)
     if (video.rate !== undefined) assert.ok(video.rate > 0.3 && video.rate < 1.6, `状态 ${name} 的播放速度不合理：${video.rate}`)
   }
-  // 有专属素材的两个状态不能回落到 idle，否则「换状态」在画面上看不出来
-  assert.match(get('petStateVideo')('lulu', 'alert').url, /STATE_HOP/)
-  assert.match(get('petStateVideo')('lulu', 'celebrate').url, /STATE_CHEER/)
+  // 有专属素材的状态不能回落到 idle，否则「换状态」在画面上看不出来
+  assert.match(get('petStateVideo')('lulu', 'alert').url, /STATE_ALERT/)
+  assert.match(get('petStateVideo')('lulu', 'celebrate').url, /STATE_CELEBRATE/)
+  assert.match(get('petStateVideo')('lulu', 'thinking').url, /STATE_THINKING/)
 
   const markup = get('petSpriteMarkup')('lulu')
   assert.match(markup, /class="dsh-pet-state"/, '位图形象的 DOM 要有状态视频层')
 
   for (const [file, min, max] of [
-    ['idle-loop.webm', 20_000, 400_000],
-    ['state-hop.webm', 5_000, 400_000],
-    ['state-cheer.webm', 5_000, 400_000],
+    ['state-idle.webm', 20_000, 400_000],
+    ['state-thinking.webm', 20_000, 400_000],
+    ['state-alert.webm', 20_000, 400_000],
+    ['state-celebrate.webm', 20_000, 400_000],
   ]) {
     const asset = join(ROOT, 'assets', file)
     assert.ok(existsSync(asset), `缺少 assets/${file}`)
@@ -250,7 +252,7 @@ test('常驻状态视频：每个状态都用循环 WebM，素材走 host 直供
   }
 
   const bundle = read('client.js')
-  for (const url of ['idle-loop.webm', 'state-hop.webm', 'state-cheer.webm']) {
+  for (const url of ['state-idle.webm', 'state-thinking.webm', 'state-alert.webm', 'state-celebrate.webm']) {
     assert.ok(bundle.includes(`/pet/assets/${url}`), `bundle 里要有 ${url} 的 URL`)
   }
 })

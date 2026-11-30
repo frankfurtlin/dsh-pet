@@ -238,22 +238,29 @@ python3 scripts/video-to-clip.py --in ~/.hermes/cache/scratch/act/cheer.mp4 --ac
 
 2026-11-05 已按这条路线迁完：`client.js` 从 3,662.9KB（内联）降到 **213 KB**（只留 URL，`<video preload="none">` 动作触发才拉），渲染层一行没动，只改了 `scripts/build.mjs` 与 host 半。
 
-**常驻状态视频（2026-11-30）：每个状态都用循环 WebM，任何状态下噜噜都在动。**
+**常驻状态视频（2026-12-01 换成即梦生成）：每个状态都用循环 WebM，任何状态下噜噜都在动。**
 
-之前只有 idle 和 sleep 走视频，`thinking` / `alert` / `celebrate` / `focus` 走图集。问题是图集一个状态只有 4~6 帧、`steps(1)` 硬切，而且图集是扁平 2D、视频是 3D 渲染 —— **agent 一开始干活，画风就跳一次，动作也退回幻灯片**，而这恰好是用户盯着它的时间。现在六个状态全部走视频：
+图集一个状态只有 4~6 帧、`steps(1)` 硬切，而且图集是扁平 2D、视频是 3D 渲染 —— agent 一开始干活画风就跳一次。所以六个状态全部走视频，素材表在 `client-src/characters.js` 的 `PET_STATE_VIDEOS`：
 
-| 状态 | 素材 | 播放速度 | 说明 |
+| 状态 | 素材 | 播放速度 | 动作 |
 |---|---|---|---|
-| `idle` | `assets/idle-loop.webm` | 1× | 3.75s 循环呼吸 |
+| `idle` | `assets/state-idle.webm` | 1× | 站立缓慢呼吸、偶尔眨眼 |
 | `sleep` | 同上 | 0.55× | 放慢像犯困 |
 | `focus` | 同上 | 0.85× | 略慢、安静 |
-| `thinking` | 同上 | 1.08× | 略快，和 idle 区分开 |
-| `alert` | `assets/state-hop.webm` | 0.85× | 蹦跳（无道具的通用动作，语义就是「看这里」） |
-| `celebrate` | `assets/state-cheer.webm` | 1× | 拍手 |
+| `thinking` | `assets/state-thinking.webm` | 1× | 低头思考、眼神左右转 |
+| `alert` | `assets/state-alert.webm` | 0.9× | 抬头睁大眼、抬起前爪招呼 |
+| `celebrate` | `assets/state-celebrate.webm` | 1× | 原地蹦跳、拍手、张嘴笑 |
 
-没有专属素材的状态复用 idle 那条，**宁可复用也不退回静态图集** —— 只要在动就比定格强。素材表在 `client-src/characters.js` 的 `PET_STATE_VIDEOS`，换素材 = 改一行。
+四条素材都用**即梦 Seedance 1.0 Fast**（首帧模式、1:1、720P、5s，每条约 10 积分）从同一张绿幕首帧生成，所以造型、配色、比例完全一致 —— 换状态只有动作在变，角色不变样。生成 → 下载 → `scripts/video-to-webm.py` 抠像转透明：
 
-状态视频与动作视频共用同一套 384×416 画布协议，所以换状态不跳位、换尺寸不跳大小。让位规则不变：动作表演、拖拽、注视、关动效（或 `prefers-reduced-motion`）时让给原有渲染。
+```bash
+python3 scripts/video-to-webm.py --video images/state-src/thinking.mp4 \
+    --action state-thinking --fps 60 --crf 34 --mask "0,0,340,200" --out assets/state-thinking.webm
+```
+
+`--mask x,y,w,h` 是这次新加的：生成平台会在画面左上角压一个半透明的「AI生成」胶囊水印，它不是纯绿、抠像抠不掉；水印不压角色时，把这矩形里的 alpha 直接清零最干净（坐标按源视频像素）。四条片子的角色在 5 秒内**零漂移**（逐帧 bbox 实测宽高一致），这也是这个模型比智谱 CogVideoX-Flash 强的地方（后者会把镜头一路推近）。
+
+已知取舍：`celebrate` 是蹦跳，并集 bbox 会把整只按高度收一档，静止时比 idle 小约 12%，动起来不明显。
 
 **循环段怎么切**（`scripts/cut-state-loop.py`，从已有动作视频里切，可复现）：
 

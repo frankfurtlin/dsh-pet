@@ -44,13 +44,40 @@ CANVAS_W, CANVAS_H = CELL_W * SS, CELL_H * SS
 CANVAS_CHAR_H, CANVAS_BASELINE = CHAR_H * SS, BASELINE * SS
 
 
-def load_frames(video: pathlib.Path, tmp: pathlib.Path) -> list[np.ndarray]:
+def parse_masks(spec: str | None) -> list[tuple[int, int, int, int]]:
+    """`--mask x,y,w,h`（可重复，分号分隔）：抠像后把这些矩形直接挖空。
+
+    用途：生成模型常在画面角落压一个「AI生成」水印，抠绿抠不掉它（水印是半透明白，
+    不是纯绿）。水印不会压在角色身上时，把这块 alpha 清零最干净。
+    """
+    if not spec:
+        return []
+    rects = []
+    for part in spec.split(";"):
+        part = part.strip()
+        if not part:
+            continue
+        try:
+            x, y, w, h = (int(v) for v in part.split(","))
+        except ValueError:
+            sys.exit(f"--mask 格式应为 x,y,w,h（可多个用 ; 分隔），收到：{part}")
+        rects.append((x, y, w, h))
+    return rects
+
+
+def load_frames(video: pathlib.Path, tmp: pathlib.Path, masks: list[tuple[int, int, int, int]]) -> list[np.ndarray]:
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(video), str(tmp / "f%04d.png")],
                    check=True)
     files = sorted(tmp.glob("f*.png"))
     if not files:
         sys.exit("抽帧失败")
-    return [v2c.key_green(cv2.imread(str(f))) for f in files]
+    frames = []
+    for f in files:
+        rgba = v2c.key_green(cv2.imread(str(f)))
+        for x, y, w, h in masks:
+            rgba[max(0, y):max(0, y) + max(0, h), max(0, x):max(0, x) + max(0, w), 3] = 0
+        frames.append(rgba)
+    return frames
 
 
 def compose(keyed: list[np.ndarray]) -> tuple[list[np.ndarray], float]:
@@ -101,11 +128,12 @@ def main() -> None:
     ap.add_argument("--frames", type=int, default=0, help="取多少帧，0 = 到结尾")
     ap.add_argument("--fps", type=float, default=16.0, help="源视频帧率（也写进 webm）")
     ap.add_argument("--crf", type=int, default=34, help="VP9 质量，越小越清晰越大")
+    ap.add_argument("--mask", help="抠像后挖空的矩形 x,y,w,h（水印位置；多个用 ; 分隔，坐标按源视频像素）")
     ap.add_argument("--out")
     a = ap.parse_args()
 
     with tempfile.TemporaryDirectory() as td:
-        keyed = load_frames(pathlib.Path(a.video), pathlib.Path(td))
+        keyed = load_frames(pathlib.Path(a.video), pathlib.Path(td), parse_masks(a.mask))
 
     span = keyed[a.start:]
     if a.frames > 0:

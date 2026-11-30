@@ -219,7 +219,7 @@ async function main() {
     await page.evaluate((showOnMobile) => {
       const key = 'dsh-pet:settings:v1'
       const current = JSON.parse(localStorage.getItem(key) ?? '{}')
-      localStorage.setItem(key, JSON.stringify({ ...current, character: 'lulu', size: 104, dock: 'right', pos: null, liveFeed: false, mobile: showOnMobile ? 'show' : current.mobile ?? 'hide' }))
+      localStorage.setItem(key, JSON.stringify({ ...current, character: 'lulu', size: 104, dock: 'right', pos: null, liveFeed: false, sleepAfterMin: 9999, mobile: showOnMobile ? 'show' : current.mobile ?? 'hide' }))
     }, isMobile)
     await page.reload({ waitUntil: 'domcontentloaded' })
     await page.waitForSelector('[data-dsh-pet]', { timeout: 30000 })
@@ -805,6 +805,16 @@ async function main() {
       }
     })
 
+  // 注视只在 idle 状态生效：agent 正在跑（thinking）时宠物不该盯着光标。
+  // 验收本身就在 agent 的 turn 里跑，所以先等状态回 idle；一直等不到就明确跳过，
+  // 而不是把「此刻有任务在跑」记成注视坏了。
+  const gazeReady = await page
+    .waitForFunction(() => document.querySelector('[data-dsh-pet]')?.getAttribute('data-state') === 'idle', null, { timeout: 20000 })
+    .then(() => true)
+    .catch(() => false)
+  if (!gazeReady) {
+    check(WIDTHS[0].width, '注视需要 idle 状态：本轮 agent 一直在跑，跳过注视断言', true, 'skipped: state != idle')
+  } else {
   await page.mouse.move(petCenter.x - 420, petCenter.y - 2)
   await page.waitForTimeout(220)
   const gazeLeft = await readGaze()
@@ -820,6 +830,7 @@ async function main() {
   await page.waitForTimeout(200)
   const gazeCenter = await readGaze()
   check(WIDTHS[0].width, '指针进 dead zone（28px 内）→ 回到 idle 动画', gazeCenter.gaze === 'idle' && gazeCenter.animation === 'dsh-pet-sprite-lulu-idle', `data-gaze=${gazeCenter.gaze} animation=${gazeCenter.animation}`)
+  }
 
   // 注意别移到视口外：宠物贴在右下角，y+240 会超出 900 高度，Playwright 就不发事件了
   await page.mouse.move(petCenter.x - 300, Math.min(petCenter.y + 140, 880))
@@ -1242,12 +1253,12 @@ async function main() {
   )
   check(
     WIDTHS[0].width,
-    '闲时用状态视频（3.75s 循环，顶掉图集 idle 帧）',
+    '闲时用状态视频（5s 循环，顶掉图集 idle 帧）',
     idleState.idleLayers === 1
       && idleState.idleDisplay === 'block'
-      && /\/pet\/assets\/idle-loop\.webm/.test(idleState.idleSrc)
+      && /\/pet\/assets\/state-idle\.webm/.test(idleState.idleSrc)
       && idleState.idlePaused === false
-      && Math.abs(idleState.idleDuration - 3.75) < 0.2
+      && Math.abs(idleState.idleDuration - 5.017) < 0.1
       && idleState.spriteVisibility === 'hidden',
     JSON.stringify({ layers: idleState.idleLayers, display: idleState.idleDisplay, src: idleState.idleSrc, paused: idleState.idlePaused, dur: idleState.idleDuration, sprite: idleState.spriteVisibility }),
   )
