@@ -1,0 +1,96 @@
+# 噜噜状态视频：日常值守 runbook
+
+给「每天补一条状态视频」的定时任务用。前提事实（2026-12-01 定稿）：
+
+- 状态表在 `client-src/characters.js` 的 `PET_STATE_VIDEOS`，六个状态：`idle` / `sleep` / `focus` / `thinking` / `alert` / `celebrate`。
+- 素材在 `assets/state-<状态>.webm`：384×416、透明 VP9、角色高度约 396px、脚底基线下沿。
+- 首帧统一用 `images/state-src/ref-768.jpg`（绿幕、768²、角色占 62% 高、脚在 0.88 处）。
+- 生成时的铁律写进 prompt：**镜头完全静止、角色大小位置不变、全身含脚在画面内、背景纯绿、无其它物体**。这四个约束是不漂移的关键，别删。
+
+## 一、选平台（按顺序）
+
+| 顺序 | 平台 | 单条成本 | 判断方法 |
+|---|---|---|---|
+| 1 | **可灵** `https://klingai.com/app` | 50 灵感值/条，免费档每天 66 → **一天一条** | 左下角数字 ≥ 50 就直接用 |
+| 2 | **即梦** `https://jimeng.jianying.com/ai-tool/generate/?type=video` | 10 积分/条 | 用 **Seedance 1.0 Fast** + 首帧模式；720P 是会员墙，**必须切 480P 或选 Fast 档** |
+
+两边都没额度 / 登录失效：**当天不出片**，在进度文件里记一行原因就收工，不要反复重试。
+
+## 二、生成（以可灵为例，浏览器已共享登录态）
+
+1. `webpilot_navigate` 到 `https://klingai.com/app`，确认左下角灵感值。
+2. 上传首帧：`webpilot_upload({ path: ['/root/workspace/plugins/dsh-pet/images/state-src/ref-768.jpg'], index: <首帧框的 snapshot 序号> })`。
+   可灵没有可见的 `input[type=file]`，工具会走「点按钮 → 等 dom 里冒出 input」的兜底，返回 `mode: 'late-input'` 就是成功了。
+3. 提示词：填进「描述画面…」那个可编辑区（用 `webpilot_type`，index 取 snapshot 里 `y≈241` 的那个 div）。
+4. 参数：Kling 4.0 / 关键帧 / **720p** / **5s** / **自适应**（自适应会跟着首帧走成 1:1）。
+5. 点绿色「生成」（坐标大约 `x≈1146, y≈838`，页面底部输入框右侧）。扣 50 灵感值、进队列。
+6. 等 2–4 分钟，创作台出现带播放键的卡片 → 点开 → 右上「下载」。
+   - 会弹「AI 生成水印设置」合规弹窗：**点 × 关掉，不要勾选「去除水印」**（那是账号级法律同意，必须由用户本人决定）。
+   - 再点一次「下载」才会真的落盘到 `/root/Downloads/`，文件名形如 `kling_2026MMDD_作品_<提示词前几个字>_<id>_0.mp4`。
+7. 即梦的流程见 README「常驻状态视频」一节；要点是 **drop 上传**（它的「+」是纯拖拽区，不弹选择框）、**Seedance 1.0 Fast**、左上有「AI生成」胶囊。
+
+## 三、后处理
+
+```bash
+# 可灵：右下角有「可灵 AI 4.0」logo，左上没有；边缘混色重，要 erode
+python3 scripts/video-to-webm.py --video /tmp/<name>.mp4 --action state-<状态> \
+    --fps 24 --crf 34 --erode 1 --mask "700,840,240,100" --out assets/state-<状态>.webm
+
+# 即梦：左上角「AI生成」胶囊（坐标按源视频像素，960² 时是 0,0,340,200）
+python3 scripts/video-to-webm.py --video /tmp/<name>.mp4 --action state-<状态> \
+    --fps 60 --crf 34 --mask "0,0,340,200" --out assets/state-<状态>.webm
+```
+
+`--mask x,y,w,h` 把水印区域的 alpha 清零；`--erode N` 腐蚀 alpha 收掉轮廓混色描边。
+
+**验收这条素材是否合格**（三条都要过）：
+
+```bash
+python3 - <<'PY'
+import subprocess, numpy as np
+raw = subprocess.run(['ffmpeg','-v','error','-c:v','libvpx-vp9','-i','assets/state-X.webm',
+                      '-pix_fmt','rgba','-f','rawvideo','-'], capture_output=True).stdout
+n = len(raw)//(384*416*4)
+a = np.frombuffer(raw[:n*384*416*4], dtype=np.uint8).reshape(n,416,384,4)
+print('透明 %.1f%%' % ((a[...,3]<16).mean()*100))              # 40–75% 之间
+print('帧间差 %.2f' % np.abs(np.diff(a[...,:3].astype(np.float32),axis=0)).mean())  # >0.3 说明真在动
+PY
+```
+
+还要人眼过一遍：把帧铺在白底上看（`ffmpeg ... -pix_fmt rgba -frames:v 1 out.png`，
+用 PIL 贴到白底），确认 **① 没有水印残留 ② 帽檐下没有深色描边 ③ 角色高度在 390–400**。
+
+## 四、接线与门禁
+
+1. 改 `client-src/characters.js` 里对应状态的 `url` / `rate`。占位符到文件的映射是自动的：
+   `__DSH_PET_ASSET_STATE_FOCUS__` → `assets/state_focus.webm` 或 `assets/state-focus.webm`
+   （构建时把占位符小写、下划线换连字符两种写法都找一遍）。所以只要 `assets/state-<状态>.webm`
+   已经在磁盘上、且单文件 ≤768KB，写占位符就能过；文件不在会直接构不过并报「素材缺失」。
+2. `npm run build` → `npm test` → `npm run verify`（浏览器验收，151 项，必须全绿）。
+3. `git commit`（只提交素材与状态表；`images/` 已在 .gitignore 里）。
+4. 更新 `docs/state-video-progress.md` 的对应行。
+
+## 五、各状态的提示词（中文，直接粘）
+
+前缀固定，动作按状态换：
+
+```
+首帧中这只橙色卡通水豚保持完全不变：同一只角色、同样的配色与比例，戴橙色小帽子、穿橙色短裤，站在纯绿色背景前。镜头完全静止不动，角色大小和位置保持不变，全身（含脚）始终在画面内，背景保持纯绿色，不出现其它物体。动作：<见下>
+```
+
+| 状态 | 动作段 |
+|---|---|
+| `idle` | 安静地站着缓慢呼吸，身体轻微起伏，偶尔眨眼。 |
+| `sleep` | 困了打瞌睡，眼睛闭起来，头一点一点往下垂，身体轻轻晃动，像快睡着了。 |
+| `focus` | 专心盯着正前方，眉头微微皱起，身体一动不动，只有眼睛偶尔快速扫视。 |
+| `thinking` | 低头思考，眼神左右游移，一只前爪轻轻托着下巴。 |
+| `alert` | 突然抬头，眼睛睁大，抬起一只前爪朝前招呼，像在着急提醒别人。 |
+| `celebrate` | 非常开心地原地蹦跳一次，双手拍手，笑得很开。（只要一次蹦跳，避免幅度过大被并集 bbox 缩档） |
+
+## 六、踩过的坑
+
+- **可灵的免费档不是「66 灵感值=6 条」**：那是 10 灵感值的 V1.0 档位；Kling 4.0 的 5s/720P 一条要 50，所以一天只能出 1 条。
+- **即梦 720P 是会员墙**，必须切 480P 或直接用 Seedance 1.0 Fast（10 积分/5s）。
+- **Krea / Google Flow 走不通**：Krea 的视频模型全在付费档（最便宜的 MiniMax H3 Max Turbo 83 credits 也提示 Upgrade）；Google Flow 按**账号国家**拦（出口 IP 是新加坡、在官方支持列表内，但账号被判为中国），且 Flow 本身要 AI Plus/Pro/Ultra。
+- 生成平台的边缘混色：可灵 > 即梦 > 智谱。可灵这条必须 `--erode 1`。
+- 别用 `python3 scripts/video-to-webm.py --fps` 把 60fps 源写成 30，时长会翻倍；`--fps` 要与源一致。
