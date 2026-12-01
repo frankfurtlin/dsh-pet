@@ -805,40 +805,45 @@ async function main() {
       }
     })
 
-  // 注视只在 idle 状态生效：agent 正在跑（thinking）时宠物不该盯着光标。
-  // 验收本身就在 agent 的 turn 里跑，所以先等状态回 idle；一直等不到就明确跳过，
-  // 而不是把「此刻有任务在跑」记成注视坏了。
-  const gazeReady = await page
-    .waitForFunction(() => document.querySelector('[data-dsh-pet]')?.getAttribute('data-state') === 'idle', null, { timeout: 20000 })
-    .then(() => true)
-    .catch(() => false)
-  if (!gazeReady) {
-    check(WIDTHS[0].width, '注视需要 idle 状态：本轮 agent 一直在跑，跳过注视断言', true, 'skipped: state != idle')
-  } else {
+  // 注视（16 向图集帧）现在让位给状态视频：图集是扁平 2D、比例偏大，指针一动就切过去
+  // 再切回来，画面会「啪」地跳一下，比失去眼神跟随更刺眼。这里断言的是**视频优先**：
+  // 移动指针不会打断循环视频，也不会切到图集静态帧。
   await page.mouse.move(petCenter.x - 420, petCenter.y - 2)
-  await page.waitForTimeout(220)
-  const gazeLeft = await readGaze()
-  check(WIDTHS[0].width, '指针在正左 → 噜噜看左（行 10 第 5 格）', gazeLeft.gaze === 'look' && gazeLeft.position === '-768px -2080px', `data-gaze=${gazeLeft.gaze} pos=${gazeLeft.position}`)
-  check(WIDTHS[0].width, '注视时停掉 idle 动画（静态帧，不叠在动画上）', gazeLeft.animation === 'none', `animation-name=${gazeLeft.animation}`)
+  await page.waitForTimeout(260)
+  const gazeLeft = await page.evaluate(() => {
+    const root = document.querySelector('[data-dsh-pet]')
+    const layer = root.querySelector('.dsh-pet-state')
+    return {
+      gaze: root.getAttribute('data-gaze'),
+      videoActive: root.hasAttribute('data-state-video'),
+      videoPaused: layer?.paused ?? null,
+      sprite: getComputedStyle(root.querySelector('.dsh-pet-sprite')).visibility,
+    }
+  })
+  check(
+    WIDTHS[0].width,
+    '移动指针不打断状态视频（视频优先，不切 2D 注视帧）',
+    gazeLeft.gaze !== 'look' && gazeLeft.videoActive === true && gazeLeft.videoPaused === false && gazeLeft.sprite === 'hidden',
+    JSON.stringify(gazeLeft),
+  )
 
-  await page.mouse.move(petCenter.x + 2, petCenter.y - 420)
-  await page.waitForTimeout(220)
-  const gazeUp = await readGaze()
-  check(WIDTHS[0].width, '指针在正上 → 噜噜看上（行 9 第 1 格）', gazeUp.gaze === 'look' && gazeUp.position === '0px -1872px', `data-gaze=${gazeUp.gaze} pos=${gazeUp.position}`)
-
-  await page.mouse.move(petCenter.x + 2, petCenter.y + 2)
-  await page.waitForTimeout(200)
-  const gazeCenter = await readGaze()
-  check(WIDTHS[0].width, '指针进 dead zone（28px 内）→ 回到 idle 动画', gazeCenter.gaze === 'idle' && gazeCenter.animation === 'dsh-pet-sprite-lulu-idle', `data-gaze=${gazeCenter.gaze} animation=${gazeCenter.animation}`)
-  }
-
-  // 注意别移到视口外：宠物贴在右下角，y+240 会超出 900 高度，Playwright 就不发事件了
+  // 指针停住 2.6s 之后仍然在播视频（没有「盯住光标」再弹回来的过程）
   await page.mouse.move(petCenter.x - 300, Math.min(petCenter.y + 140, 880))
-  await page.waitForTimeout(280)
-  const gazeBeforeIdle = await readGaze()
   await page.waitForTimeout(2600)
-  const gazeAfterIdle = await readGaze()
-  check(WIDTHS[0].width, '指针静止 2.2s 后不再死盯光标，自动回到 idle', gazeBeforeIdle.gaze === 'look' && gazeAfterIdle.gaze === 'idle', `${gazeBeforeIdle.gaze} → ${gazeAfterIdle.gaze}`)
+  const gazeIdle = await page.evaluate(() => {
+    const root = document.querySelector('[data-dsh-pet]')
+    return {
+      gaze: root.getAttribute('data-gaze'),
+      videoActive: root.hasAttribute('data-state-video'),
+      paused: root.querySelector('.dsh-pet-state')?.paused ?? null,
+    }
+  })
+  check(
+    WIDTHS[0].width,
+    '指针静止后视频仍在播（没有注视残留）',
+    gazeIdle.gaze !== 'look' && gazeIdle.videoActive === true && gazeIdle.paused === false,
+    JSON.stringify(gazeIdle),
+  )
 
   await page.screenshot({ path: join(OUT_DIR, `pet-lulu-${WIDTHS[0].width}x${WIDTHS[0].height}.png`) })
 

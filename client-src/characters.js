@@ -606,7 +606,8 @@ function petActionVideo(characterId, actionId) {
  */
 const PET_STATE_VIDEOS = {
   idle: { url: '__DSH_PET_ASSET_STATE_IDLE__', seconds: 5.02 },
-  sleep: { url: '__DSH_PET_ASSET_STATE_IDLE__', seconds: 5.02, rate: 0.55 },
+  // 打瞌睡：闭眼、头一点一点（专属素材，不再复用 idle 放慢）
+  sleep: { url: '__DSH_PET_ASSET_STATE_SLEEP__', seconds: 5.02, rate: 0.9 },
   focus: { url: '__DSH_PET_ASSET_STATE_IDLE__', seconds: 5.02, rate: 0.85 },
   thinking: { url: '__DSH_PET_ASSET_STATE_THINKING__', seconds: 5.02, rate: 1.0 },
   // 提醒（待审批 / 出错）：抬头抬起前爪招呼

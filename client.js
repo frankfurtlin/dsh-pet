@@ -622,7 +622,8 @@ function petActionVideo(characterId, actionId) {
  */
 const PET_STATE_VIDEOS = {
   idle: { url: '/pet/assets/state-idle.webm', seconds: 5.02 },
-  sleep: { url: '/pet/assets/state-idle.webm', seconds: 5.02, rate: 0.55 },
+  // 打瞌睡：闭眼、头一点一点（专属素材，不再复用 idle 放慢）
+  sleep: { url: '/pet/assets/state-sleep.webm', seconds: 5.02, rate: 0.9 },
   focus: { url: '/pet/assets/state-idle.webm', seconds: 5.02, rate: 0.85 },
   thinking: { url: '/pet/assets/state-thinking.webm', seconds: 5.02, rate: 1.0 },
   // 提醒（待审批 / 出错）：抬头抬起前爪招呼
@@ -2922,8 +2923,29 @@ function petCreateOverlay(deps) {
    * 有任务（thinking/alert/celebrate）、睡觉、专注、拖拽时都有专门的动作，
    * 那些才是用户真正想看的信息，不能被注视抢掉。
    */
+  /**
+   * 当前状态有没有「能接管画面的循环视频」。
+   *
+   * 注视帧来自 2D 图集，而常驻状态现在是 3D 视频：指针一动就切到图集帧，
+   * 画面会从 3D 视频「啪」地跳到扁平 2D、比例还偏大，再跳回来 —— 实测比
+   * 失去眼神跟随更刺眼。所以视频优先：有视频可播时不做注视。
+   */
+  const stateVideoAvailable = () => {
+    const settings = store.getSettings()
+    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (settings.motion === 'off' || reduced) return false
+    const video = petStateVideo(root.getAttribute('data-char') ?? '', effectiveState())
+    return Boolean(video) && !brokenStateVideos.has(video.url)
+  }
+
   const gazeAllowed = () =>
-    Boolean(gazeId()) && !state.drag && !state.menuOpen && !state.action && effectiveState() === 'idle'
+    Boolean(gazeId())
+      && !state.drag
+      && !state.menuOpen
+      && !state.action
+      && effectiveState() === 'idle'
+      // 视频优先：有状态视频时不切 2D 注视帧（关动效 / 无视频的角色仍可注视）
+      && !stateVideoAvailable()
 
   const clearGaze = () => {
     gazeUntil = 0
