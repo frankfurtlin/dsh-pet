@@ -581,7 +581,7 @@ const PET_ACTION_VIDEOS = {
   shy: { url: '__DSH_PET_ASSET_ANIM_SHY__', seconds: 1.79 },
   cheer: { url: '__DSH_PET_ASSET_ANIM_CHEER__', seconds: 1.83 },
   dizzy: { url: '__DSH_PET_ASSET_ANIM_DIZZY__', seconds: 2.0 },
-  spin: { url: '__DSH_PET_ASSET_ANIM_SPIN__', seconds: 1.21 },
+  spin: { url: '__DSH_PET_ASSET_ANIM_SPIN__', seconds: 1.56 },
   roll: { url: '__DSH_PET_ASSET_ANIM_ROLL__', seconds: 2.2 },
   hop: { url: '__DSH_PET_ASSET_ANIM_HOP__', seconds: 1.21 },
 }

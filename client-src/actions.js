@@ -121,7 +121,7 @@ const PET_ACTIONS = [
     id: 'spin', prop: null, arms: 'balance',
     category: 'move',
     effect: 'spin',
-    seconds: 1.2,
+    seconds: 1.56,
     sound: 'whoosh',
     fx: null,
     label: { zh: '转圈', en: 'Spin' },

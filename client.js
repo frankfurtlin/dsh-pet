@@ -597,7 +597,7 @@ const PET_ACTION_VIDEOS = {
   shy: { url: '/pet/assets/anim-shy.webm', seconds: 1.79 },
   cheer: { url: '/pet/assets/anim-cheer.webm', seconds: 1.83 },
   dizzy: { url: '/pet/assets/anim-dizzy.webm', seconds: 2.0 },
-  spin: { url: '/pet/assets/anim-spin.webm', seconds: 1.21 },
+  spin: { url: '/pet/assets/anim-spin.webm', seconds: 1.56 },
   roll: { url: '/pet/assets/anim-roll.webm', seconds: 2.2 },
   hop: { url: '/pet/assets/anim-hop.webm', seconds: 1.21 },
 }
@@ -2216,7 +2216,7 @@ const PET_ACTIONS = [
     id: 'spin', prop: null, arms: 'balance',
     category: 'move',
     effect: 'spin',
-    seconds: 1.2,
+    seconds: 1.56,
     sound: 'whoosh',
     fx: null,
     label: { zh: '转圈', en: 'Spin' },

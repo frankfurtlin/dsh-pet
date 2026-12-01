@@ -12,7 +12,7 @@
 | 优先级 | 动作 | 素材 | 来源 | status | 问题 |
 |---|---|---|---|---|---|
 | 1 | `roll` 打滚 | `assets/anim-roll.webm` | TapNow / Seedance 2.0 Mini | **done (2026-12-01)** | 旧素材是横向畸变图；新版是真打滚（坐下→侧倒→滚一圈→站起）。864×496 源、剪成 88 帧 @40fps = 2.2s、`--fit-height 396` 定标（否则躺倒的宽姿态把整条压到 245）。无水印。
-| 2 | `spin` 转圈 | `assets/anim-spin.webm` | MiniMax（早期批量） | **needs-reshoot** | 身体扭转时**衣服和身体错位**（橙色短裤浮在外面不跟着转）。注意：2026-12-01 已修掉「整只宠物翻跟头」的 CSS 叠加问题（见 runbook 第八节），现在只剩这条视频本身的衣服错位。 |
+| 2 | `spin` 转圈 | `assets/anim-spin.webm` | TapNow / Seedance 2.0 Mini | **done (2026-12-01)** | 旧素材转身时橙色短裤浮在体外、不跟身体转；新版是正面→侧面→背面→正面，全程直立、逐帧宽高比 0.64–0.70、短裤和帽子跟着身体走。864×496 源、剪 112 帧 @72fps = 1.56s，无水印。 |
 | — | 其余 10 条 | `anim-cheer/dizzy/fu/hop/lion/newyear/redpacket/shy/dumpling/fireworks` | MiniMax | done | 扫描过：宽高比 0.64–0.79、高度 319–415，没有横向摊平或拉长，暂不动。 |
 
 ## 状态素材
