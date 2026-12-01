@@ -86,13 +86,23 @@ def load_frames(video: pathlib.Path, tmp: pathlib.Path, masks: list[tuple[int, i
     return frames
 
 
-def compose(keyed: list[np.ndarray]) -> tuple[list[np.ndarray], float]:
+def compose(keyed: list[np.ndarray], fit_height: float = 0) -> tuple[list[np.ndarray], float]:
     boxes = [v2c.bbox(rgba) for rgba in keyed]
     valid = [b for b in boxes if b]
     if not valid:
         sys.exit("整段都没抠出角色（alpha 全空）")
     heights = [b[3] - b[2] for b in valid]
-    scale = CANVAS_CHAR_H / float(np.median(heights))
+    if fit_height > 0:
+        # 固定高度模式：按「第一帧」（通常是站立静止帧）的角色高度定标，
+        # 并集的宽/高都不再参与缩放。打滚、翻滚这类水平位移大的动作，
+        # 并集会把整条压小一圈（实测压到 0.41），人看着就是「滚一下缩一半」。
+        # 代价是躺倒的瞬间会超出画布被裁掉一点边，比整条缩水好得多。
+        # 取「最高的一帧」当尺子：打滚/翻滚时大部分帧是躺倒的，第一帧往往已经
+        # 开始侧身，按它定标会让站起来的帧顶出画布。最高的那帧就是站直的样子。
+        tallest = max(valid, key=lambda b: b[3] - b[2])
+        scale = fit_height / float(max(1, tallest[3] - tallest[2]))
+    else:
+        scale = CANVAS_CHAR_H / float(np.median(heights))
 
     # 全片段统一裁切区：并集 bbox，保住跳起/下蹲的位移
     x0 = min(b[0] for b in valid)
@@ -101,14 +111,14 @@ def compose(keyed: list[np.ndarray]) -> tuple[list[np.ndarray], float]:
     y1 = max(b[3] for b in valid)
 
     nw = max(1, round((x1 - x0) * scale))
-    if nw > CANVAS_W:  # 手臂张太开时按宽度收一下，免得侧向出画
+    if nw > CANVAS_W and fit_height <= 0:  # 手臂张太开时按宽度收一下（固定高度模式不缩）
         scale *= CANVAS_W / nw
         nw = CANVAS_W
 
     # 跳起/滚动这类位移大的动作，并集高度会超过画布：再按高度收一次，
     # 保证任何一帧都完整落在画布内（双脚贴基线，头顶留 4px 余量）。
     nh_union = max(1, round((y1 - y0) * scale))
-    if nh_union > CANVAS_H - 8:
+    if nh_union > CANVAS_H - 8 and fit_height <= 0:
         scale *= (CANVAS_H - 8) / nh_union
 
     out = []
@@ -121,7 +131,13 @@ def compose(keyed: list[np.ndarray]) -> tuple[list[np.ndarray], float]:
         canvas = np.zeros((CANVAS_H, CANVAS_W, 4), np.uint8)
         px = (CANVAS_W - nw_i) // 2
         py = max(0, CANVAS_BASELINE - nh)
-        canvas[py:py + nh, px:px + nw_i] = resized
+        # 固定高度模式下躺倒的帧会比画布宽（那是刻意的：宁可裁边也不整条缩水），
+        # 这里按可见区域裁剪后贴上去，而不是让 numpy 直接越界报错。
+        dx0, dy0 = max(0, px), max(0, py)
+        dx1, dy1 = min(CANVAS_W, px + nw_i), min(CANVAS_H, py + nh)
+        if dx1 > dx0 and dy1 > dy0:
+            sx0, sy0 = dx0 - px, dy0 - py
+            canvas[dy0:dy1, dx0:dx1] = resized[sy0:sy0 + (dy1 - dy0), sx0:sx0 + (dx1 - dx0)]
         out.append(canvas)
     return out, scale
 
@@ -136,6 +152,8 @@ def main() -> None:
     ap.add_argument("--crf", type=int, default=34, help="VP9 质量，越小越清晰越大")
     ap.add_argument("--erode", type=int, default=0, help="抠像后把 alpha 腐蚀几像素，去掉边缘混色描边（0 = 不处理）")
     ap.add_argument("--mask", help="抠像后挖空的矩形 x,y,w,h（水印位置；多个用 ; 分隔，坐标按源视频像素）")
+    ap.add_argument("--fit-height", type=float, default=0,
+                    help="按第一帧的角色高度定标（像素），不随并集缩放；打滚这类横向位移大的动作用")
     ap.add_argument("--out")
     a = ap.parse_args()
 
@@ -147,7 +165,7 @@ def main() -> None:
         span = span[:a.frames]
     if not span:
         sys.exit("取帧范围为空")
-    frames, scale = compose(span)
+    frames, scale = compose(span, a.fit_height)
 
     cover = float(np.mean([(f[..., 3] > 20).mean() for f in frames]))
     print(f"{a.action}: {len(frames)} 帧 @ {a.fps:g}fps = {len(frames) / a.fps:.2f}s，"
