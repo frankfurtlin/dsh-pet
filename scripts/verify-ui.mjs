@@ -318,19 +318,24 @@ async function main() {
         name: animation.animationName ?? '',
         duration: Math.round((animation.effect?.getTiming?.().duration ?? 0) || 0),
       }))
+      const video = node.querySelector('.dsh-pet-video')
       return {
         act: node.getAttribute('data-act'),
         animations,
+        videoPlaying: video ? getComputedStyle(video).display !== 'none' && video.paused === false : false,
         fx: node.querySelectorAll('.dsh-pet-fx-item').length,
         bubble: node.querySelector('.dsh-pet-bubble-text')?.textContent?.trim() ?? '',
       }
     })
     check(viewport.width, '点「拜年」后进入动作态', bowing.act === 'bow', String(bowing.act))
+    // 动作的运动由谁负责：有原生透明视频就交给视频（宿主元素故意不再跑 CSS 关键帧，
+    // 两层叠加会把整只宠物额外旋转/位移），只有回退到胶片条/ SVG 时才看物理动画。
     check(
       viewport.width,
-      '拜年动画在跑（dsh-pet-act-bow，约 2.2s）',
-      bowing.animations.some((item) => item.name === 'dsh-pet-act-bow' && item.duration >= 1800 && item.duration <= 2600),
-      JSON.stringify(bowing.animations.filter((item) => item.name.startsWith('dsh-pet-act'))),
+      '拜年在演（原生视频在播，或回退时才跑 dsh-pet-act-bow）',
+      bowing.videoPlaying === true
+        || bowing.animations.some((item) => item.name === 'dsh-pet-act-bow' && item.duration >= 1800 && item.duration <= 2600),
+      JSON.stringify({ video: bowing.videoPlaying, anims: bowing.animations.filter((item) => item.name.startsWith('dsh-pet-act')) }),
     )
     check(viewport.width, '拜年撒彩纸粒子', bowing.fx === 12, `${bowing.fx} 个`)
     // 界面语言由 DSH locale 决定，中文/英文台词都算通过

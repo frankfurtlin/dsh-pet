@@ -568,18 +568,16 @@ test('动作库：分类、动效、粒子与空闲自演池', () => {
   // 整只宠物原地翻跟头、上下颠倒。所以有视频的动作，宿主元素上必须是 animation: none。
   const css = readFileSync(new URL('../styles/pet.css', import.meta.url), 'utf8')
   const videoActions = new Set(Object.keys(loadSources(['characters.js']).get('PET_ACTION_VIDEOS')))
+  // 有原生视频时，宿主动画必须被这条通用规则关掉：两层同时演 = 整只宠物被额外
+  // 旋转/位移（spin 转 360°、roll 转 720°、cheer/dizzy 歪 ±6°/±14°），看起来就是
+  // 「动作不对、上下颠倒」。关键帧本身留着，给视频失败后的胶片条/SVG 回退用。
+  assert.ok(
+    /\[data-clip-active='video'\]\[data-act\]\s*\{[^}]*animation:\s*none/.test(css),
+    '缺少「有原生视频就关掉宿主动画」的通用规则',
+  )
   for (const action of ACTIONS) {
+    if (videoActions.has(action.id)) continue
     assert.ok(css.includes(`[data-act='${action.effect}']`), `${action.effect} 缺 data-act 规则`)
-    if (videoActions.has(action.id)) {
-      const rule = new RegExp(`\\[data-act='${action.effect}'\\][^{]*\\{[^}]*\\}`)
-      const match = rule.exec(css)
-      assert.ok(match, `${action.effect} 缺 data-act 规则`)
-      assert.ok(
-        !/rotate\s*:/.test(match[0]),
-        `${action.effect} 已有原生视频，宿主元素不能再 rotate（会和视频叠加成翻跟头）`,
-      )
-      continue
-    }
     assert.ok(css.includes(`@keyframes dsh-pet-act-${action.effect}`), `${action.effect} 缺关键帧`)
   }
 

@@ -1338,18 +1338,18 @@ body[data-ds-dark-theme] .dsh-pet-shadow {
 }
 
 /*
- * 转圈 / 打滚：**不要**再给宿主元素套 rotate。
+ * 有原生动作视频时，**不要**再给宿主元素套 CSS 关键帧。
  *
- * 这两条动作现在都有原生透明视频（anim-spin.webm / anim-roll.webm），转体和翻滚
- * 由画面自己完成。之前这里还叠了一条 CSS 关键帧（spin 转 360°、roll 转 720° 再
- * 横向平移 30px），两层相加的结果是整只宠物在原地翻跟头、上下颠倒 —— 用户看到的
- * 就是「打滚不是原地打滚、转圈也不是围着自己转」，因为真正转的是元素不是角色。
+ * 12 条动作现在都有透明 WebM，运动由画面自己完成；下面那些 `@keyframes
+ * dsh-pet-act-*` 是给「视频解码失败 → 胶片条 → SVG 表演」这条回退链准备的。
+ * 两层同时演的结果不是「更有动感」，而是整只宠物被额外旋转/位移：spin 曾转 360°、
+ * roll 转 720° 再横移 30px（用户看到的就是「翻跟头、上下颠倒」），cheer/dizzy 会
+ * 在视频之外再歪 ±6°/±14°，fu 会整体倾斜。
  *
- * 保留 data-act 是为了手臂/道具的姿态，但运动交给视频；关动效时走
- * dsh-pet-act-quiet。
+ * 所以：视频在播 → 动画关掉；回退到胶片条（data-clip-active='strip'）或纯 SVG
+ * 时，关键帧照旧生效。关动效时走 dsh-pet-act-quiet。
  */
-[data-dsh-pet][data-act='spin'],
-[data-dsh-pet][data-act='roll'] {
+[data-dsh-pet][data-clip-active='video'][data-act] {
   animation: none;
 }
 
