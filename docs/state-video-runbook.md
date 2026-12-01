@@ -87,6 +87,50 @@ PY
 | `alert` | 突然抬头，眼睛睁大，抬起一只前爪朝前招呼，像在着急提醒别人。 |
 | `celebrate` | 非常开心地原地蹦跳一次，双手拍手，笑得很开。（只要一次蹦跳，避免幅度过大被并集 bbox 缩档） |
 
+## 五之二、动作素材（一次性动画，跟状态循环不同）
+
+动作素材是 `assets/anim-*.webm`：点一下播一次，1–2 秒，播完切回状态视频。它**不循环**，所以没有接缝问题，但有两个额外的坑：
+
+**要点 1：必须回到起始姿态。** 提示词里要明确要求「做完动作回到正面站好」，否则播完切回状态视频会看到角色跳一下。合格的片子首帧和末帧都该是站立正面。
+
+**要点 2：不能变形。** 早期那批 `anim-roll` 整个人被拉成横向一条（宽高比 1.72、高度恒为 223）——那是生成时就崩了，等于一张畸变图在平移。判据：宽高比中位 ≤1.0、最大 ≤1.2。
+
+生成用同一张首帧 `images/state-src/ref-768.jpg`，提示词前缀不变，动作段换成：
+
+| 动作 | 动作段 |
+|---|---|
+| `spin` 转圈 | 原地慢慢转一整圈，身体和衣服一起转，最后回到正面站好，不要扭曲身体。 |
+| `roll` 打滚 | 侧身躺下，就地滚一圈（身体保持完整、不要拉长），然后自己站起来回到正面。 |
+
+出片后切成动作窗口（**先看清动作发生在第几帧**，用 `--start` / `--frames` 只保留「起手 → 完成」那一段）：
+
+```bash
+python3 scripts/video-to-webm.py --video /tmp/<name>.mp4 --action anim-<动作> \
+    --fps 24 --crf 34 --erode 1 --mask "700,840,240,100" \
+    --start 30 --frames 40 --out assets/anim-<动作>.webm
+```
+
+接线：`client-src/characters.js` 的 `PET_ACTIONS` 里改 `url`（占位符 `__DSH_PET_ASSET_ANIM_<动作>__`）和 `seconds`（新时长，取整到 0.01）。
+
+**自查（动作）**：
+
+```bash
+python3 - <<'SCAN'
+import subprocess, numpy as np
+raw = subprocess.run(['ffmpeg','-v','error','-c:v','libvpx-vp9','-i','assets/anim-spin.webm',
+                      '-pix_fmt','rgba','-f','rawvideo','-'], capture_output=True).stdout
+n = len(raw)//(384*416*4)
+a = np.frombuffer(raw[:n*384*416*4], dtype=np.uint8).reshape(n,416,384,4)
+r = []
+for i in range(n):
+    ys, xs = np.where(a[i, ..., 3] > 16)
+    if len(ys) > 50: r.append((xs.max()-xs.min())/max(1, ys.max()-ys.min()))
+print('帧数', n, '宽高比中位 %.2f 最大 %.2f' % (float(np.median(r)), max(r)))
+SCAN
+```
+
+期望：帧数 20–55、宽高比中位 ≤1.0、最大 ≤1.2。
+
 ## 六、踩过的坑
 
 - **可灵的免费档不是「66 灵感值=6 条」**：那是 10 灵感值的 V1.0 档位；Kling 4.0 的 5s/720P 一条要 50，所以一天只能出 1 条。
