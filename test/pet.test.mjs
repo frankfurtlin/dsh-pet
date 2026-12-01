@@ -563,11 +563,24 @@ test('动作库：分类、动效、粒子与空闲自演池', () => {
     assert.ok(byCategory(category.id).length > 0, `${category.id} 分类不能是空的`)
   }
 
-  // 每个 effect 都必须在样式里有对应关键帧，否则点了不动
+  // 动作的运动由谁负责：有原生视频的交给视频，没视频的才靠 CSS 关键帧表演。
+  // 两层同时演会叠加 —— spin/roll 曾经既播视频又被 CSS 转了 360°/720°，看起来就是
+  // 整只宠物原地翻跟头、上下颠倒。所以有视频的动作，宿主元素上必须是 animation: none。
   const css = readFileSync(new URL('../styles/pet.css', import.meta.url), 'utf8')
+  const videoActions = new Set(Object.keys(loadSources(['characters.js']).get('PET_ACTION_VIDEOS')))
   for (const action of ACTIONS) {
-    assert.ok(css.includes(`@keyframes dsh-pet-act-${action.effect}`), `${action.effect} 缺关键帧`)
     assert.ok(css.includes(`[data-act='${action.effect}']`), `${action.effect} 缺 data-act 规则`)
+    if (videoActions.has(action.id)) {
+      const rule = new RegExp(`\\[data-act='${action.effect}'\\][^{]*\\{[^}]*\\}`)
+      const match = rule.exec(css)
+      assert.ok(match, `${action.effect} 缺 data-act 规则`)
+      assert.ok(
+        !/rotate\s*:/.test(match[0]),
+        `${action.effect} 已有原生视频，宿主元素不能再 rotate（会和视频叠加成翻跟头）`,
+      )
+      continue
+    }
+    assert.ok(css.includes(`@keyframes dsh-pet-act-${action.effect}`), `${action.effect} 缺关键帧`)
   }
 
   // 粒子：类型决定数量，坐标是整数、颜色跟着类型走

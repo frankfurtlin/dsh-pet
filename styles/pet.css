@@ -1337,27 +1337,20 @@ body[data-ds-dark-theme] .dsh-pet-shadow {
   100% { rotate: 0deg; translate: 0 0; }
 }
 
-/* 转圈 */
-[data-dsh-pet][data-act='spin'] {
-  animation: dsh-pet-act-spin var(--pet-act-ms, 1200ms) ease-in-out;
-}
-
-@keyframes dsh-pet-act-spin {
-  0% { rotate: 0deg; }
-  100% { rotate: 360deg; }
-}
-
-/* 打滚：横向滚一段再回位 */
+/*
+ * 转圈 / 打滚：**不要**再给宿主元素套 rotate。
+ *
+ * 这两条动作现在都有原生透明视频（anim-spin.webm / anim-roll.webm），转体和翻滚
+ * 由画面自己完成。之前这里还叠了一条 CSS 关键帧（spin 转 360°、roll 转 720° 再
+ * 横向平移 30px），两层相加的结果是整只宠物在原地翻跟头、上下颠倒 —— 用户看到的
+ * 就是「打滚不是原地打滚、转圈也不是围着自己转」，因为真正转的是元素不是角色。
+ *
+ * 保留 data-act 是为了手臂/道具的姿态，但运动交给视频；关动效时走
+ * dsh-pet-act-quiet。
+ */
+[data-dsh-pet][data-act='spin'],
 [data-dsh-pet][data-act='roll'] {
-  animation: dsh-pet-act-roll var(--pet-act-ms, 1600ms) ease-in-out;
-}
-
-@keyframes dsh-pet-act-roll {
-  0% { rotate: 0deg; translate: 0 0; }
-  25% { rotate: -180deg; translate: -18px 0; }
-  50% { rotate: -360deg; translate: -30px 0; }
-  75% { rotate: -540deg; translate: -18px 0; }
-  100% { rotate: -720deg; translate: 0 0; }
+  animation: none;
 }
 
 /* 关动画 / reduced motion：动作只留一个轻微缩放，不做位移旋转 */
