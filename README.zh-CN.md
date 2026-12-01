@@ -248,7 +248,7 @@ python3 scripts/video-to-clip.py --in ~/.hermes/cache/scratch/act/cheer.mp4 --ac
 | `sleep` | `assets/state-sleep.webm` | 0.9× | 闭眼、头一点一点打瞌睡 |
 | `focus` | 同上 | 0.85× | 略慢、安静 |
 | `thinking` | `assets/state-thinking.webm` | 1× | 低头思考、眼神左右转 |
-| `alert` | `assets/state-alert.webm` | 0.9× | 抬头睁大眼、抬起前爪招呼 |
+| `alert` | `assets/state-alert.webm` | 0.9× | 抬头睁大眼、抬起前爪招呼（可灵重出，无帽檐黑边） |
 | `celebrate` | `assets/state-celebrate.webm` | 1× | 原地蹦跳、拍手、张嘴笑 |
 
 五条素材都用**即梦 Seedance 1.0 Fast**（首帧模式、1:1、720P、5s，每条约 10 积分）从同一张绿幕首帧生成，所以造型、配色、比例完全一致 —— 换状态只有动作在变，角色不变样。生成 → 下载 → `scripts/video-to-webm.py` 抠像转透明：
@@ -259,6 +259,8 @@ python3 scripts/video-to-webm.py --video images/state-src/thinking.mp4 \
 ```
 
 `--mask x,y,w,h` 是这次新加的：生成平台会在画面左上角压一个半透明的「AI生成」胶囊水印，它不是纯绿、抠像抠不掉；水印不压角色时，把这矩形里的 alpha 直接清零最干净（坐标按源视频像素）。四条片子的角色在 5 秒内**零漂移**（逐帧 bbox 实测宽高一致），这也是这个模型比智谱 CogVideoX-Flash 强的地方（后者会把镜头一路推近）。
+
+**alert 重出（2026-12-01，可灵）**：即梦那条把帽檐阴影画成了一圈深色带，放大后像「头上橘子下面有个黑条」。用可灵 Kling 4.0（首帧模式 / 自适应 / 720p / 5s，50 灵感值）重出，同造型、无黑边。可灵的边缘混色比即梦重，抠像后轮廓有一圈淡黄描边，所以给 `video-to-webm.py` 加了 `--erode N`（抠像后腐蚀 alpha 收边）。
 
 **注视让位给视频（2026-12-01）**：16 向注视帧来自 2D 图集，指针一动就切过去、2.2 秒后再切回来。换成 3D 状态视频之后，这个切换会从松软的 3D 画面「啪」地跳到扁平 2D、比例还偏大，实测比失去眼神跟随更刺眼。所以现在**视频优先**：有可播的状态视频时不做注视；关掉动效、或自定义图集没有对应视频的角色，注视照旧生效。
 

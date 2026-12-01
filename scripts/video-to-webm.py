@@ -65,7 +65,7 @@ def parse_masks(spec: str | None) -> list[tuple[int, int, int, int]]:
     return rects
 
 
-def load_frames(video: pathlib.Path, tmp: pathlib.Path, masks: list[tuple[int, int, int, int]]) -> list[np.ndarray]:
+def load_frames(video: pathlib.Path, tmp: pathlib.Path, masks: list[tuple[int, int, int, int]], erode: int = 0) -> list[np.ndarray]:
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(video), str(tmp / "f%04d.png")],
                    check=True)
     files = sorted(tmp.glob("f*.png"))
@@ -76,6 +76,12 @@ def load_frames(video: pathlib.Path, tmp: pathlib.Path, masks: list[tuple[int, i
         rgba = v2c.key_green(cv2.imread(str(f)))
         for x, y, w, h in masks:
             rgba[max(0, y):max(0, y) + max(0, h), max(0, x):max(0, x) + max(0, w), 3] = 0
+        if erode > 0:
+            # 收边：抠像后轮廓外侧常留一圈「角色色 × 绿」的混色，浅色背景上看着像描边。
+            # 把 alpha 腐蚀掉 1~2 像素，再柔和一下，比加大抠像阈值更不容易啃到主体。
+            alpha = rgba[..., 3]
+            alpha = cv2.erode(alpha, np.ones((3, 3), np.uint8), iterations=erode)
+            rgba[..., 3] = cv2.GaussianBlur(alpha, (3, 3), 0)
         frames.append(rgba)
     return frames
 
@@ -128,12 +134,13 @@ def main() -> None:
     ap.add_argument("--frames", type=int, default=0, help="取多少帧，0 = 到结尾")
     ap.add_argument("--fps", type=float, default=16.0, help="源视频帧率（也写进 webm）")
     ap.add_argument("--crf", type=int, default=34, help="VP9 质量，越小越清晰越大")
+    ap.add_argument("--erode", type=int, default=0, help="抠像后把 alpha 腐蚀几像素，去掉边缘混色描边（0 = 不处理）")
     ap.add_argument("--mask", help="抠像后挖空的矩形 x,y,w,h（水印位置；多个用 ; 分隔，坐标按源视频像素）")
     ap.add_argument("--out")
     a = ap.parse_args()
 
     with tempfile.TemporaryDirectory() as td:
-        keyed = load_frames(pathlib.Path(a.video), pathlib.Path(td), parse_masks(a.mask))
+        keyed = load_frames(pathlib.Path(a.video), pathlib.Path(td), parse_masks(a.mask), a.erode)
 
     span = keyed[a.start:]
     if a.frames > 0:
