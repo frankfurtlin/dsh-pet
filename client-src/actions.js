@@ -131,7 +131,7 @@ const PET_ACTIONS = [
     id: 'roll', prop: null, arms: 'balance',
     category: 'move',
     effect: 'roll',
-    seconds: 1.6,
+    seconds: 2.2,
     sound: 'whoosh',
     fx: null,
     label: { zh: '打滚', en: 'Roll' },

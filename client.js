@@ -598,7 +598,7 @@ const PET_ACTION_VIDEOS = {
   cheer: { url: '/pet/assets/anim-cheer.webm', seconds: 1.83 },
   dizzy: { url: '/pet/assets/anim-dizzy.webm', seconds: 2.0 },
   spin: { url: '/pet/assets/anim-spin.webm', seconds: 1.21 },
-  roll: { url: '/pet/assets/anim-roll.webm', seconds: 1.58 },
+  roll: { url: '/pet/assets/anim-roll.webm', seconds: 2.2 },
   hop: { url: '/pet/assets/anim-hop.webm', seconds: 1.21 },
 }
 
@@ -2226,7 +2226,7 @@ const PET_ACTIONS = [
     id: 'roll', prop: null, arms: 'balance',
     category: 'move',
     effect: 'roll',
-    seconds: 1.6,
+    seconds: 2.2,
     sound: 'whoosh',
     fx: null,
     label: { zh: '打滚', en: 'Roll' },

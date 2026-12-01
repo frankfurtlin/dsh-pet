@@ -11,7 +11,7 @@
 
 | 优先级 | 动作 | 素材 | 来源 | status | 问题 |
 |---|---|---|---|---|---|
-| 1 | `roll` 打滚 | `assets/anim-roll.webm` | MiniMax（早期批量） | **needs-reshoot** | 生成时就崩了：整个人被拉成横向一条，宽高比 **1.72**、高度恒为 223，等于一张畸变图在平移。2026-12-01 用可灵试过一版：动作是真的（躺倒→翻→站起），但**并集被水印角标撑大**导致缩到 0.41、末帧还出现帽子与头分离，已退回原素材。runbook 第七节记了根因和下次的做法。 |
+| 1 | `roll` 打滚 | `assets/anim-roll.webm` | TapNow / Seedance 2.0 Mini | **done (2026-12-01)** | 旧素材是横向畸变图；新版是真打滚（坐下→侧倒→滚一圈→站起）。864×496 源、剪成 88 帧 @40fps = 2.2s、`--fit-height 396` 定标（否则躺倒的宽姿态把整条压到 245）。无水印。
 | 2 | `spin` 转圈 | `assets/anim-spin.webm` | MiniMax（早期批量） | **needs-reshoot** | 身体扭转时**衣服和身体错位**（橙色短裤浮在外面不跟着转），转到侧后方时轮廓糊成一团。数据不一定异常（宽高比 0.71），但观感离谱。 |
 | — | 其余 10 条 | `anim-cheer/dizzy/fu/hop/lion/newyear/redpacket/shy/dumpling/fireworks` | MiniMax | done | 扫描过：宽高比 0.64–0.79、高度 319–415，没有横向摊平或拉长，暂不动。 |
 

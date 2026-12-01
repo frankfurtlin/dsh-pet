@@ -252,6 +252,17 @@ async function main() {
     check(viewport.width, '尺寸符合 104px 档位', look.width >= 96 && look.width <= 140, `${look.width}×${look.height}px`)
     check(viewport.width, '形象走图集渲染（data-render=sprite）', look.render === 'sprite', `data-render=${look.render}`)
 
+    // 摸头只在醒着的时候加亲密度、播 wave；先确认它是醒的（打瞌睡时第一下点击
+    // 只是叫醒），再走后面那一下真正的摸头，否则这三条断言会随状态飘。
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const state = await page.evaluate(() => document.querySelector('[data-dsh-pet]')?.getAttribute('data-state'))
+      if (state !== 'sleep') break
+      await page.locator('[data-dsh-pet] .dsh-pet-figure').first().click()
+      await page.waitForTimeout(600)
+    }
+    await page.waitForFunction(() => document.querySelector('[data-dsh-pet]')?.getAttribute('data-state') !== 'sleep', null, { timeout: 5000 }).catch(() => {})
+    await page.waitForTimeout(300)
+
     // 洋葱皮：摸头 → 气泡 + 亲密度增加
     const beforeAffinity = await page.evaluate(() => JSON.parse(localStorage.getItem('dsh-pet:growth:v1') ?? '{}').affinity ?? 0)
     await page.locator('[data-dsh-pet] .dsh-pet-figure').first().click()
