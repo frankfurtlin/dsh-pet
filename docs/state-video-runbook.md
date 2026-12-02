@@ -16,6 +16,46 @@
 
 两边都没额度 / 登录失效：**当天不出片**，在进度文件里记一行原因就收工，不要反复重试。
 
+### VidMuse（vidmuse.cn）—— 2026-12-02 实测
+
+Sand.ai 官方的 MAGI-2 入口。**网页端的项目卡片是死链**（单击/双击/标题/徽标都不跳转，
+`/thread/new` 报「找不到该项目」），别在画布上耗时间；走它官方的 **CLI**。
+
+```bash
+# 1. 装（一次性）
+curl -fsSL https://vidmuse.sandcdn.com/cli/install.sh | bash
+
+# 2. 指向国内站 + 登录（会自动开授权页，用已登录的浏览器打开即可）
+export VIDMUSE_BASE_URL=https://vidmuse.cn
+vidmuse login        # 打印一个 vidmuse.cn/api/v1/cli/auth/start?... 的 URL
+
+# 3. 查额度
+vidmuse credits get  # availableCredits
+
+# 4. 建线程（带首帧）
+vidmuse thread create -o json --aspect-ratio 1:1 --resolution 1080p \
+  --text "用 MAGI-2 把这张图做成 5 秒视频：…" \
+  --file /path/to/firstframe.jpg
+
+# 5. 派活 / 查进度
+vidmuse message send --thread <id> --text "…"
+vidmuse thread status <id>
+vidmuse message list --thread <id>
+```
+
+**坑（2026-12-02 当天）**：
+
+- CLI 默认打 `https://vidmuse.ai`（国际站，Google/Discord/邮箱登录）；国内站账号必须
+  `export VIDMUSE_BASE_URL=https://vidmuse.cn`，否则一直 AUTH_EXPIRED。
+- `vidmuse login` 要 `xdg-open`，本机没有，会打印 URL 让你自己开——用 webpilot 打开，
+  已在 vidmuse.cn 登录的浏览器会直接授权并跳回 `127.0.0.1:<port>/callback`，CLI 输出
+  `Login successful.`
+- 大图上传会超时（1.9MB PNG 的 thread create 卡死在 header 阶段）：**先把首帧缩到
+  768×768 / <100KB** 再传。
+- 当天 `message send` 持续返回 **HTTP 503 `Runner startup has not been accepted`**、
+  `model list` 返回 **HTTP 500 `gateway downstream service unavailable`**——agent 运行器
+  没起来，任务发不进去。这不是我们这边的问题，隔一段时间重试即可。
+
 ### TapNow（app.tapnow.media）—— 2026-12-01 实测
 
 一个画布式的创作 agent，接多家模型（Seedance 2.5 / 2.0 / 2.0 Mini、Kling 4.0、Tap Image 2.6）。
