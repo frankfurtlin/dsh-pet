@@ -1,0 +1,90 @@
+# 装扮素材：九件 × 六状态（54 条）生成队列
+
+## 为什么要做
+
+装扮层（`client-src/outfits.js`）是 **100×100 的 SVG**，坐标是对着 **2D 图集**量的
+（脖子 y58、短裤 y80–93…）。本体换成 3D 视频后，角色比例和落位都变了，九件装扮
+**全部穿模**（围巾飘在腰外、贝雷帽浮在头顶上方）。2D 叠层修不好这件事，只能把装扮
+**渲进画面**。
+
+## 规模与成本
+
+| 项 | 数量 | 单价 | 小计 |
+|---|---|---|---|
+| 每件装扮的「戴着它的绿幕首帧」 | 9 张图 | 即梦 Seedream 约 1 积分/张 | ~9 |
+| 每件装扮 × 六个状态 | 54 条 5s 视频 | 即梦 Seedance 1.0 Fast 10 积分/条 | ~540 |
+
+免费额度现实：即梦每日约 10–20 积分、可灵每日 50 起（只够 1 条）、LibTV 是一次性
+赠送。**54 条不是一天能做完的**，必须按队列断点续做。
+
+## 队列（按优先级）
+
+先做默认装扮（围巾，scarf）——它是出厂默认、每张截图都看得到。
+
+| # | 装扮 | 状态 | status |
+|---|---|---|---|
+| 1 | scarf | idle | todo |
+| 2 | scarf | thinking | todo |
+| 3 | scarf | sleep | todo |
+| 4 | scarf | alert | todo |
+| 5 | scarf | celebrate | todo |
+| 6 | scarf | focus | todo |
+| 7–12 | beret | idle…focus | todo |
+| 13–18 | glasses | idle…focus | todo |
+| 19–24 | headphones | idle…focus | todo |
+| 25–30 | flower | idle…focus | todo |
+| 31–36 | santa | idle…focus | todo |
+| 37–42 | bowtie | idle…focus | todo |
+| 43–48 | cape | idle…focus | todo |
+| 49–54 | backpack | idle…focus | todo |
+
+## 每件装扮的三步流程
+
+**第 1 步：生成「戴着它」的绿幕首帧**（即梦图片生成 / Seedream，约 1 积分）
+
+用 `images/state-src/ref-768.jpg` 做参考图，提示词：
+
+```
+保持这只橙色卡通水豚完全不变（同一只角色、同样的配色与比例、站在纯绿色背景前、镜头静止），
+只给它<装扮描述>。背景仍然是均匀平涂的纯绿色，不要纹理、不要阴影、不要其它物体。
+```
+
+| 装扮 | 装扮描述 |
+|---|---|
+| scarf | 脖子上围一条红色围巾，围巾尾端自然垂下 |
+| beret | 头上（橘子上方）歪戴一顶深蓝色贝雷帽 |
+| glasses | 戴一副圆框眼镜 |
+| headphones | 戴一副头戴式耳机，横跨头顶 |
+| flower | 头上戴一圈小花环 |
+| santa | 戴一顶红色圣诞帽，帽尖带白色绒球 |
+| bowtie | 脖子上系一个红色领结 |
+| cape | 披一件红色小披风，领口有金色滚边 |
+| backpack | 背一只蓝色小书包，肩带在胸前 |
+
+产物存 `images/outfits/<装扮>-ref.jpg`（不要提交，images/ 已 gitignore）。
+
+**第 2 步：用它当首帧，跑六个状态**（每状态 1 条 5s）
+
+提示词直接复用 `docs/state-video-runbook.md` 里「五、各状态的提示词」的动作段，
+前缀换成「首帧中这只<装扮>的水豚保持完全不变…」。
+
+**第 3 步：后处理 + 接线**
+
+```bash
+python3 scripts/video-to-webm.py --video /tmp/<name>.mp4 --action outfit-<装扮>-<状态> \
+    --fps 60 --crf 34 --erode 1 --mask "0,0,340,200" --out assets/outfit-<装扮>-<状态>.webm
+```
+
+接线方式（**还没实现，需要先定**）：`PET_STATE_VIDEOS` 现在是「状态 → 素材」，
+要扩成「(装扮, 状态) → 素材」。建议：
+
+1. `characters.js` 里加 `PET_OUTFIT_STATE_VIDEOS = { scarf: { idle: {...}, ... }, ... }`；
+2. `overlay.js` 的 `petStateVideo(characterId, state)` 多收一个 `outfit` 参数，
+   查表命中就用装扮版，没有就回落到共用版；
+3. **没做完的装扮继续用现在的 2D SVG 层**，或者在有视频时隐藏（避免穿模）。
+
+## 中途状态怎么处理
+
+- 装扮视频没做全之前，`data-outfit` 只影响 SVG 层；一旦某件装扮的某个状态有了视频，
+  该状态优先播装扮版。
+- 验收判据与状态素材一致：透明 40–75%、帧间差 >0.3、角色高 390–400、白底无水印无黑边。
