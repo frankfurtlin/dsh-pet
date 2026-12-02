@@ -56,6 +56,23 @@ vidmuse message list --thread <id>
   `model list` 返回 **HTTP 500 `gateway downstream service unavailable`**——agent 运行器
   没起来，任务发不进去。这不是我们这边的问题，隔一段时间重试即可。
 
+**2026-12-03 00:40 复诊（结论：它后端整体不可用，不是账号/参数问题）**
+
+| 探测 | 结果 | 说明 |
+|---|---|---|
+| `vidmuse credits get` | 200 · 100 积分 | 认证、会话都正常 |
+| `thread create`（带首帧） | 成功，`status: pending` | 建线程、传图都正常 |
+| `GET /threads/<id>` | 200，460ms | 线程可读 |
+| **`POST /threads/<id>/messages`** | **503，155ms** | `Runner startup has not been accepted` |
+| `thread create --type pa` | 503 | `PA_START_UNAVAILABLE` / `PA Runner start is not accepted`，`retryable: true` |
+| `thread create --canvas`（Atelier-runner）后投消息 | 503 | 同一个错 |
+| `vidmuse model list` | 500 | `gateway downstream service unavailable` |
+| `vidmuse tool run` | 只支持 `analyze_music` | 没有「直接调视频生成」的旁路 |
+
+三种 runner（adventurer / PA / Atelier）同时拒绝启动、模型列表也 500 ⇒ `aion-runtime`
+后端没起来。503 在 155ms 内返回，不是超时。错误自带 `retryable: true`，等它恢复即可。
+国际站 `vidmuse.ai` 同一时刻 403（Cloudflare 挡我们这边出口 IP），不能拿来做对照。
+
 ### TapNow（app.tapnow.media）—— 2026-12-01 实测
 
 一个画布式的创作 agent，接多家模型（Seedance 2.5 / 2.0 / 2.0 Mini、Kling 4.0、Tap Image 2.6）。
