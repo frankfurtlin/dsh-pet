@@ -664,6 +664,10 @@ const PET_OUTFIT_STATE_VIDEOS = {
     // 2026-12-14 第一条走 LibTV CLI（Seedance 2.0 Mini / 480p / 4s）：CLI 无头出片，
     // 不占浏览器内存；源片 24fps，转码时要 --fps 24 才对得上时长
     thinking: { url: '/pet/assets/outfit-scarf-thinking.webm', seconds: 4.04 },
+    // 2026-12-14 海螺 AI（MiniMax H3 / 768p / 5s / 1:1，35 积分一条）：
+    // 源片底部有品牌水印，用 --mask 挖掉；跳得高，定格高度 357px（比基准小 10%），
+    // 属于「动作幅度换来的代价」，celebrate 是瞬时状态，可接受
+    celebrate: { url: '/pet/assets/outfit-scarf-celebrate.webm', seconds: 5.17 },
   },
 }
 

@@ -27,7 +27,7 @@
 | 2 | scarf | thinking | **done (2026-12-14)** |
 | 3 | scarf | sleep | todo |
 | 4 | scarf | alert | todo |
-| 5 | scarf | celebrate | todo |
+| 5 | scarf | celebrate | **done (2026-12-14)** |
 | 6 | scarf | focus | todo |
 | 7–12 | beret | idle…focus | todo |
 | 13–18 | glasses | idle…focus | todo |
