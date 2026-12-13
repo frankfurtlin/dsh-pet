@@ -7,7 +7,7 @@
 | 1 | **即梦** `jimeng.jianying.com` | 已登录（布达佩斯） | 6 积分（12-13 18:00 复查未回补） | ⚠️ 差 4 分：一条 5s 视频要 10 分 | Seedance 1.0 Fast；绿幕最稳；双角「AI生成」用 `--mask` |
 | 2 | **可灵** `klingai.com` | 已登录 | 0 灵感值 | ❌ 额度 0 | 一条 50 灵感值；免费档已不给（12-13 实测 0） |
 | 3 | **TapNow** `app.tapnow.media` | 已登录（N） | 查不到 | ⚠️ 画布页空屏 | 首页/订阅页正常，`/canvas` 在无头 Chrome 里 10s 后仍全黑；账户菜单点开无内容；只有订阅页（¥53/月起） |
-| 4 | **LibTV** `liblib.tv` → `libtv.com` | **未注册** | 注册送 100 积分 | ⏳ 需先注册 | 首页明确「新人限时红包 注册领 100 积分」；SD2.5 Flash ¥0.05/秒、HappyWan、Magi-2 |
+| 4 | **LibTV**（走 CLI，见下） | 已注册（微信用户073276，非会员） | 45 积分 | ✅ **已跑通** | 网页画布吃 2.5GB 会被 chrome-guard 杀，改走官方 `libtv` CLI（无头，不占浏览器内存） |
 | 5 | **OiiOii** `oiioii.tv` | **未注册** | 会员制（盒饭） | ⏳ 需先注册/订阅 | 模型最全；BASE 会员 $15.2/月起 |
 | 6 | **VidMuse** `vidmuse.cn` | 已登录（CLI） | 100 积分 | ❌ 后端 503 | 三种 runner 全拒（12-03 复诊结论），不是账号问题 |
 | — | Google Flow / Krea | — | — | ❌ 排除 | 中国区被挡 / 付费墙 |
@@ -21,6 +21,33 @@
   要救它得改 `chrome-slice.sh` 的启动参数（`--enable-unsafe-swiftshader` 之类），单独评估。
 - 素材质量优先级：**绿幕平涂 > 零水印 > 便宜**。MAGI-2 会把绿幕画成绿+紫块状纹理 → 抠不干净，
   只适合不需要抠像的成片（15 秒宣传片那种），不适合本项目的透明素材。
+
+## LibTV CLI（2026-12-14 打通，推荐主用）
+
+```bash
+# 二进制（官方安装脚本，不写 shell profile）
+LIBTV_CLI_INSTALL_DIR=/root/toolchain/libtv LIBTV_CLI_PROFILE=/dev/null \
+  bash <(curl -fsSL https://liblibai-web-static.liblib.cloud/cli/1.2.0/install-libtv-cli.sh)
+export PATH=/root/toolchain/libtv:$PATH
+
+libtv status                    # 登录态；凭据在 /root/.libtv/credentials.json
+libtv project create "dsh-pet 噜噜素材"   # 建画布
+libtv project use <uuid>
+libtv upload "围巾首帧" -t image --resource ../images/outfits/scarf-01.png
+libtv node create "scarf-thinking" -t video --left "围巾首帧" \
+  --prompt "…" \
+  -s "model=Seedance 2.0 Mini" -s modeType=singleImage2video \
+  -s duration=4 -s ratio=1:1 -s resolution=480p -s enableSound=off \
+  --run                        # 同步等待终态，stdout 给视频 URL
+```
+
+实测要点（2026-12-14）：
+
+- **`Seedance 2.5 Flash` 会报「算力不足」**（45 积分不够），换 `Seedance 2.0 Mini` + 480p + 4s 就能出；
+- 输出 **640×640、24fps、无水印**，绿幕干净，角点 `(0,215,13)`～`(19,198,33)` 全程稳定；
+- 转码要 `--fps 24`（跟着源片帧率走），否则按 30fps 打标会把 4.04s 算成 3.23s，QC 的时长判据不过；
+- 登录：`libtv login web` 打印一个 liblib.tv 的 `callback_url`，**在 webpilot 里打开就自动回调**（浏览器里的 LibTV 身份直接被认），不需要扫码；
+- 网页端 `libtv.com/canvas` 在这台机器上会把 Chrome 顶到 2.5GB 被 `chrome-guard` 杀掉（守卫阈值 1700MB／硬墙 2048MB），**别用网页出片**。
 
 ## 待办（需要用户拍板）
 

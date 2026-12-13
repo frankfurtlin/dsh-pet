@@ -24,7 +24,7 @@
 | # | 装扮 | 状态 | status |
 |---|---|---|---|
 | 1 | scarf | idle | **done (2026-12-13)** |
-| 2 | scarf | thinking | **blocked**（12-13 18:00：即梦剩 6 积分 < 一条 5s 的 10；可灵 0 灵感值。首帧 `images/outfits/scarf-01.png` 已就绪，等额度回补直接出片） |
+| 2 | scarf | thinking | **done (2026-12-14)** |
 | 3 | scarf | sleep | todo |
 | 4 | scarf | alert | todo |
 | 5 | scarf | celebrate | todo |

@@ -645,6 +645,9 @@ const PET_OUTFIT_STATE_VIDEOS = {
   // Seedance 1.0 Fast 的首帧出 5s 循环）。其余 5 个状态与另外 8 件装扮仍走 SVG 层。
   scarf: {
     idle: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_IDLE__', seconds: 5.02 },
+    // 2026-12-14 第一条走 LibTV CLI（Seedance 2.0 Mini / 480p / 4s）：CLI 无头出片，
+    // 不占浏览器内存；源片 24fps，转码时要 --fps 24 才对得上时长
+    thinking: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_THINKING__', seconds: 4.04 },
   },
 }
 
