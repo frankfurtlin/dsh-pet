@@ -23,7 +23,7 @@
 
 | # | 装扮 | 状态 | status |
 |---|---|---|---|
-| 1 | scarf | idle | todo |
+| 1 | scarf | idle | **done (2026-12-13)** |
 | 2 | scarf | thinking | todo |
 | 3 | scarf | sleep | todo |
 | 4 | scarf | alert | todo |

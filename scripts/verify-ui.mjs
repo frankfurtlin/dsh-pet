@@ -1336,6 +1336,10 @@ async function main() {
       idlePaused: root.querySelector('.dsh-pet-state')?.paused ?? null,
       idleDuration: root.querySelector('.dsh-pet-state')?.duration ?? 0,
       spriteVisibility: getComputedStyle(sprite).visibility,
+      // 装扮版状态视频（2026-12-13 起）：戴装扮时 idle 播装扮版、SVG 装扮层让位
+      outfit: root.getAttribute('data-outfit'),
+      outfitVideo: root.hasAttribute('data-outfit-video'),
+      outfitLayerDisplay: getComputedStyle(root.querySelector('.dsh-pet-outfit-layer')).display,
     }
   })
   check(
@@ -1355,11 +1359,22 @@ async function main() {
     '闲时用状态视频（5s 循环，顶掉图集 idle 帧）',
     idleState.idleLayers === 1
       && idleState.idleDisplay === 'block'
-      && /\/pet\/assets\/state-idle\.webm/.test(idleState.idleSrc)
+      && /\/pet\/assets\/(state-idle|outfit-[a-z-]+-idle)\.webm/.test(idleState.idleSrc)
       && idleState.idlePaused === false
       && Math.abs(idleState.idleDuration - 5.017) < 0.1
       && idleState.spriteVisibility === 'hidden',
     JSON.stringify({ layers: idleState.idleLayers, display: idleState.idleDisplay, src: idleState.idleSrc, paused: idleState.idlePaused, dur: idleState.idleDuration, sprite: idleState.spriteVisibility }),
+  )
+
+  // 装扮版状态视频：默认装扮是红围巾，idle 就该播「戴着围巾」的那条，SVG 装扮层藏起来
+  check(
+    WIDTHS[0].width,
+    '装扮版状态视频：戴着红围巾时 idle 播装扮版、SVG 装扮层让位',
+    idleState.outfit === 'scarf'
+      && /\/pet\/assets\/outfit-scarf-idle\.webm/.test(idleState.idleSrc)
+      && idleState.outfitVideo === true
+      && idleState.outfitLayerDisplay === 'none',
+    JSON.stringify({ outfit: idleState.outfit, src: idleState.idleSrc, outfitVideo: idleState.outfitVideo, layer: idleState.outfitLayerDisplay }),
   )
 
   // 回归：连续应用设置（大小/装扮来回改）不能叠出第二套本体层。

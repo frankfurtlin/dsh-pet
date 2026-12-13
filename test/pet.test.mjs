@@ -500,18 +500,37 @@ test('装扮版状态视频：命中就用装扮版，没命中回落共用版',
   const outfitVideos = get('PET_OUTFIT_STATE_VIDEOS')
   assert.equal(typeof outfitVideos, 'object', '装扮视频表要存在（可以先为空）')
   assert.equal(get('petOutfitStateVideo')('lulu', 'idle', 'none'), null, '不戴装扮走共用版')
-  assert.equal(get('petOutfitStateVideo')('lulu', 'idle', 'scarf'), null, '素材没到时回落共用版')
+  assert.equal(get('petOutfitStateVideo')('lulu', 'idle', '__no_such_outfit__'), null, '未登记的装扮回落')
 
-  // 模拟值守出片后登记一条：只有登记过的 (装扮, 状态) 命中，其它仍回落
-  outfitVideos.scarf = { idle: { url: '/pet/assets/outfit-scarf-idle.webm', seconds: 5.02 } }
-  assert.equal(get('petOutfitStateVideo')('lulu', 'idle', 'scarf').url, '/pet/assets/outfit-scarf-idle.webm')
-  assert.equal(get('petOutfitStateVideo')('lulu', 'sleep', 'scarf'), null, '未登记的状态回落')
-  assert.equal(get('petOutfitStateVideo')('lulu', 'idle', 'beret'), null, '未登记的装扮回落')
+  // 已登记的组合必须原样返回；同装扮下没登记的状态仍回落（可以一条一条加）
+  for (const [outfitId, states] of Object.entries(outfitVideos)) {
+    for (const [state, video] of Object.entries(states)) {
+      assert.equal(
+        get('petOutfitStateVideo')('lulu', state, outfitId)?.url,
+        video.url,
+        `${outfitId}/${state} 应命中装扮版`,
+      )
+    }
+    assert.equal(
+      get('petOutfitStateVideo')('lulu', '__no_such_state__', outfitId),
+      null,
+      `${outfitId} 未登记的状态应回落`,
+    )
+  }
   assert.equal(
     get('petStateVideo')('lulu', 'sleep').url,
     '__DSH_PET_ASSET_STATE_SLEEP__',
     '共用状态视频不受装扮表影响',
   )
+
+  // 注入一条合成数据：证明查表逻辑本身与素材无关
+  outfitVideos.__test__ = { sleep: { url: '/pet/assets/outfit-test-sleep.webm', seconds: 5.02 } }
+  assert.equal(
+    get('petOutfitStateVideo')('lulu', 'sleep', '__test__').url,
+    '/pet/assets/outfit-test-sleep.webm',
+  )
+  assert.equal(get('petOutfitStateVideo')('lulu', 'idle', '__test__'), null, '同装扮别的状态回落')
+  delete outfitVideos.__test__
 })
 
 test('构建产物是最新的，且形状符合 ModuleLoader 契约', () => {

@@ -656,6 +656,12 @@ const PET_OUTFIT_STATE_VIDEOS = {
   //   <装扮>: { <状态>: { url: <该文件的素材占位符>, seconds: <asset-qc.py 报的时长> } }
   // 占位符规则见 docs/pet-watchdog.md 第 6 步（构建会逐个校验文件存在与体积）。
   // 别把占位符字面量写进注释：构建扫描整份 bundle，会当成真实引用去 assets/ 找文件。
+  //
+  // 2026-12-13 第一条：红围巾 + 待机（即梦 Seedream 出「戴着围巾」的绿幕首帧，再拿它当
+  // Seedance 1.0 Fast 的首帧出 5s 循环）。其余 5 个状态与另外 8 件装扮仍走 SVG 层。
+  scarf: {
+    idle: { url: '/pet/assets/outfit-scarf-idle.webm', seconds: 5.02 },
+  },
 }
 
 function petStateVideo(characterId, state) {
