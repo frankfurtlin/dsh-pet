@@ -21,7 +21,7 @@
 | 优先级 | 状态 | 素材 | 来源 | status | 备注 |
 |---|---|---|---|---|---|
 | 3 | `focus` | `assets/state-focus.webm` | 已有素材 | **done (2026-12-13)** | 2026-12-02 就生成好了但一直没接线（`PET_STATE_VIDEOS.focus` 还指着 idle）；2026-12-13 接上，`asset-qc.py` 复检通过：397px、63% 透明、5.02s。 |
-| 4 | `celebrate` | `assets/state-celebrate.webm` | 即梦 Seedance 1.0 Fast | **needs-reshoot** | 蹦跳幅度太大，并集 bbox 把整条缩了一档：角色高 351，比其余几条（393–395）小约 12%。重出时收敛成「蹦一次」。 |
+| 4 | `celebrate` | `assets/state-celebrate.webm` | 即梦 Seedance 1.0 Fast | **done (2026-12-13)** | 2026-12-13 重出。第一版背景从纯绿渗出紫灰渐变（不可抠像）→ 提示词加「背景从第一帧到最后一帧都是同一纯绿、不许任何明暗/渐变/光效」后重跑即稳。960² 源、301 帧 @60fps=5.02s、双角「AI生成」用 `--mask` 挖掉；QC 375px（离基准 5.3%）、58% 透明、帧间差 26%，原先 351px 缩一档的问题解决。 |
 | 5 | `alert` | `assets/state-alert.webm` | 可灵 Kling 4.0 | done (2026-12-01) | 24fps、405px。 |
 | 6 | `idle` | `assets/state-idle.webm` | 即梦 Seedance 1.0 Fast | done (2026-12-01) | 395px、60fps。 |
 | 7 | `thinking` | `assets/state-thinking.webm` | 即梦 Seedance 1.0 Fast | done (2026-12-01) | 395px、60fps。 |
