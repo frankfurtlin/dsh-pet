@@ -212,6 +212,11 @@
   display: none;
 }
 
+/* 装扮已经烘进装扮版状态视频时，别再叠一层 2D SVG（会画两遍、还会穿模） */
+[data-dsh-pet][data-outfit-video] .dsh-pet-outfit-layer {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dsh-pet-clip {
     animation-play-state: paused;

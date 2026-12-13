@@ -75,13 +75,14 @@ python3 scripts/video-to-webm.py --video /tmp/<name>.mp4 --action outfit-<装扮
     --fps 60 --crf 34 --erode 1 --mask "0,0,340,200" --out assets/outfit-<装扮>-<状态>.webm
 ```
 
-接线方式（**还没实现，需要先定**）：`PET_STATE_VIDEOS` 现在是「状态 → 素材」，
-要扩成「(装扮, 状态) → 素材」。建议：
+接线方式（**2026-12-13 已实现**）：
 
-1. `characters.js` 里加 `PET_OUTFIT_STATE_VIDEOS = { scarf: { idle: {...}, ... }, ... }`；
-2. `overlay.js` 的 `petStateVideo(characterId, state)` 多收一个 `outfit` 参数，
-   查表命中就用装扮版，没有就回落到共用版；
-3. **没做完的装扮继续用现在的 2D SVG 层**，或者在有视频时隐藏（避免穿模）。
+1. `client-src/characters.js` 的 `PET_OUTFIT_STATE_VIDEOS = { <装扮>: { <状态>: { url, seconds } } }`，
+   只登记**已经有素材**的组合；
+2. `overlay.js` 的 `syncStateVideo()` 先查 `petOutfitStateVideo(char, state, 当前装扮)`，
+   命中就用装扮版、并挂 `data-outfit-video`（CSS 会同时藏掉 SVG 装扮层，避免画两遍）；
+   没命中回落到 `PET_STATE_VIDEOS`，SVG 装扮层照旧；
+3. 所以可以一条一条加，随时发版；单测 `装扮版状态视频：命中就用装扮版…` 钉住回落规则。
 
 ## 中途状态怎么处理
 

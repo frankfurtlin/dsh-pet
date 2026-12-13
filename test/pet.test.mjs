@@ -495,6 +495,25 @@ test('位图噜噜：Codex 协议、独立素材、16 向注视', () => {
   assert.equal(elevenRow.gaze.count, 16)
 })
 
+test('装扮版状态视频：命中就用装扮版，没命中回落共用版', () => {
+  const { get } = loadSources(['characters.js'])
+  const outfitVideos = get('PET_OUTFIT_STATE_VIDEOS')
+  assert.equal(typeof outfitVideos, 'object', '装扮视频表要存在（可以先为空）')
+  assert.equal(get('petOutfitStateVideo')('lulu', 'idle', 'none'), null, '不戴装扮走共用版')
+  assert.equal(get('petOutfitStateVideo')('lulu', 'idle', 'scarf'), null, '素材没到时回落共用版')
+
+  // 模拟值守出片后登记一条：只有登记过的 (装扮, 状态) 命中，其它仍回落
+  outfitVideos.scarf = { idle: { url: '/pet/assets/outfit-scarf-idle.webm', seconds: 5.02 } }
+  assert.equal(get('petOutfitStateVideo')('lulu', 'idle', 'scarf').url, '/pet/assets/outfit-scarf-idle.webm')
+  assert.equal(get('petOutfitStateVideo')('lulu', 'sleep', 'scarf'), null, '未登记的状态回落')
+  assert.equal(get('petOutfitStateVideo')('lulu', 'idle', 'beret'), null, '未登记的装扮回落')
+  assert.equal(
+    get('petStateVideo')('lulu', 'sleep').url,
+    '__DSH_PET_ASSET_STATE_SLEEP__',
+    '共用状态视频不受装扮表影响',
+  )
+})
+
 test('构建产物是最新的，且形状符合 ModuleLoader 契约', () => {
   const pkg = readJson('package.json')
   assert.ok(existsSync(join(ROOT, 'client.js')), 'client.js 不存在，请先 npm run build')

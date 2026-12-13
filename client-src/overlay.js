@@ -334,7 +334,11 @@ function petCreateOverlay(deps) {
     const layer = stateVideoLayer()
     if (!layer) return
     const stateName = effectiveState()
-    const video = petStateVideo(root.getAttribute('data-char') ?? '', stateName)
+    const charId = root.getAttribute('data-char') ?? ''
+    // 装扮版优先：命中就用「戴着它」的那条，没有就回落到共用状态视频
+    const outfitId = store.getSettings().outfit ?? 'none'
+    const outfitVideo = petOutfitStateVideo(charId, stateName, outfitId)
+    const video = outfitVideo ?? petStateVideo(charId, stateName)
     const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
     const wanted = Boolean(video)
       && transparentVideoOk()
@@ -351,6 +355,7 @@ function petCreateOverlay(deps) {
         } catch {}
         root.removeAttribute('data-state-video')
       }
+      root.removeAttribute('data-outfit-video')
       return
     }
     if (layer.getAttribute('src') !== video.url) {
@@ -365,6 +370,9 @@ function petCreateOverlay(deps) {
     // 同一段素材按状态改速度：睡觉放慢犯困、专注略慢、干活略快
     layer.playbackRate = Number(video.rate) > 0 ? Number(video.rate) : 1
     root.setAttribute('data-state-video', '')
+    // 装扮已经烘进画面 → 把 2D SVG 装扮层收起来，别在同一只身上画两遍
+    if (outfitVideo) root.setAttribute('data-outfit-video', '')
+    else root.removeAttribute('data-outfit-video')
     if (layer.paused) {
       const played = layer.play()
       if (played && typeof played.catch === 'function') played.catch(playFailed)

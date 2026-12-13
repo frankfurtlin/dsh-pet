@@ -624,9 +624,34 @@ const PET_STATE_VIDEOS = {
   celebrate: { url: '__DSH_PET_ASSET_STATE_CELEBRATE__', seconds: 5.02 },
 }
 
+/**
+ * 装扮版状态视频：`装扮 → 状态 → 素材`。
+ *
+ * 为什么要有这张表：装扮层是 **100×100 的 SVG**，坐标是对着 2D 图集量的；本体换成
+ * 3D 视频之后九件装扮全部穿模（围巾飘在腰外、贝雷帽浮在头顶）。根治办法是把装扮
+ * **渲进画面**——每件装扮 × 六个状态各出一条 5s 循环（54 条，见
+ * `docs/outfit-video-queue.md` 与 `docs/pet-watchdog.md`）。
+ *
+ * 约定：表里没有的组合一律回落到共用状态视频，所以可以先做一条接一条、随时可发版；
+ * 只有命中装扮版时才挂 `data-outfit-video`，同时把 SVG 装扮层藏起来（避免画两遍）。
+ */
+const PET_OUTFIT_STATE_VIDEOS = {
+  // 加一条的步骤：素材放 assets/outfit-<装扮>-<状态>.webm，然后在这里写成
+  //   <装扮>: { <状态>: { url: <该文件的素材占位符>, seconds: <asset-qc.py 报的时长> } }
+  // 占位符规则见 docs/pet-watchdog.md 第 6 步（构建会逐个校验文件存在与体积）。
+  // 别把占位符字面量写进注释：构建扫描整份 bundle，会当成真实引用去 assets/ 找文件。
+}
+
 function petStateVideo(characterId, state) {
   if (!petRegisteredSprite(characterId)) return null
   return PET_STATE_VIDEOS[state] ?? null
+}
+
+/** 装扮版状态视频；没有对应素材时返回 null（调用方回落到共用版）。 */
+function petOutfitStateVideo(characterId, state, outfitId) {
+  if (!petRegisteredSprite(characterId)) return null
+  if (!outfitId || outfitId === 'none') return null
+  return PET_OUTFIT_STATE_VIDEOS[outfitId]?.[state] ?? null
 }
 
 /** 闲时的状态视频（旧调用点 / 单测用这个名字）。 */

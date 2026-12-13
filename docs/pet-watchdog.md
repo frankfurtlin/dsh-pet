@@ -94,7 +94,7 @@ python3 scripts/asset-qc.py assets/<name>.webm --kind state|action|outfit --json
 |---|---|
 | 状态 | `client-src/characters.js` 的 `PET_STATE_VIDEOS`：`{ url: '__DSH_PET_ASSET_STATE_X__', seconds, rate }` |
 | 动作 | `PET_ACTION_VIDEOS` 加一条 `{ url: '__DSH_PET_ASSET_ANIM_X__', seconds }`，`seconds` 用 `asset-qc.py` 报的时长 |
-| 装扮 | **还没实现**：按 `docs/outfit-video-queue.md` 末尾的方案加 `PET_OUTFIT_STATE_VIDEOS`，`overlay.js` 的 `petStateVideo()` 多收 `outfit` 参数，命中就用装扮版、没有就回落共用版。第一次做装扮必须先把这段接线做掉，并补一条单测 |
+| 装扮 | 在 `PET_OUTFIT_STATE_VIDEOS` 里加 `{ <装扮>: { <状态>: { url: <占位符>, seconds } } }`（接线已实现，回落共用版；命中时自动藏掉 SVG 装扮层）。素材命名 `outfit-<装扮>-<状态>.webm` |
 
 素材名 → 占位符：`state-focus.webm` → `__DSH_PET_ASSET_STATE_FOCUS__`（构建时统一换成 `/pet/assets/...`）。
 
