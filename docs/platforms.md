@@ -41,13 +41,19 @@ libtv node create "scarf-thinking" -t video --left "围巾首帧" \
   --run                        # 同步等待终态，stdout 给视频 URL
 ```
 
+封装脚本（本项目）：`python3 scripts/libtv-gen.py --name <名> --first-frame <图> --prompt … --out /tmp/x.mp4`
+—— 一条命令完成「绑定画布 → 传首帧 → 建视频节点并 --run → 下载」，额度不足会直接报「LibTV 额度不足（没扣费，别重试）」。
+
 实测要点（2026-12-14）：
 
 - **`Seedance 2.5 Flash` 会报「算力不足」**（45 积分不够），换 `Seedance 2.0 Mini` + 480p + 4s 就能出；
 - 输出 **640×640、24fps、无水印**，绿幕干净，角点 `(0,215,13)`～`(19,198,33)` 全程稳定；
 - 转码要 `--fps 24`（跟着源片帧率走），否则按 30fps 打标会把 4.04s 算成 3.23s，QC 的时长判据不过；
 - 登录：`libtv login web` 打印一个 liblib.tv 的 `callback_url`，**在 webpilot 里打开就自动回调**（浏览器里的 LibTV 身份直接被认），不需要扫码；
-- 网页端 `libtv.com/canvas` 在这台机器上会把 Chrome 顶到 2.5GB 被 `chrome-guard` 杀掉（守卫阈值 1700MB／硬墙 2048MB），**别用网页出片**。
+- 网页端 `libtv.com/canvas` 在这台机器上会把 Chrome 顶到 2.5GB 被 `chrome-guard` 杀掉（守卫阈值 1700MB／硬墙 2048MB），**别用网页出片**；
+- **成本实测：Seedance 2.0 Mini / 480p / 4s / 1:1 = 32 积分**（45 → 13，只够一条）；
+  `Hailuo 2.3 Fast` 的约束是 duration 只能 6/10、ratio 只能 auto、分辨率 768P 起，13 分不够；
+  `Seedance 2.5 Flash` 直接「算力不足」。所以 45 积分 ≈ 1 条 4s 素材，**按条估算余量再排期**。
 
 ## 待办（需要用户拍板）
 
