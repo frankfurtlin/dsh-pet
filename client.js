@@ -668,6 +668,11 @@ const PET_OUTFIT_STATE_VIDEOS = {
     // 源片底部有品牌水印，用 --mask 挖掉；跳得高，定格高度 357px（比基准小 10%），
     // 属于「动作幅度换来的代价」，celebrate 是瞬时状态，可接受
     celebrate: { url: '/pet/assets/outfit-scarf-celebrate.webm', seconds: 5.17 },
+    // 2026-12-14 即梦 Seedance 1.0 Fast（960² 源、121 帧 @60fps）。第一版成片背景从纯绿
+    // 一路变暗到灰褐（角点 (19,223,21) → (166,118,100)），整条报废；提示词补
+    // 「亮度/饱和度全程不变，不要变暗、熄灯、暗角、滤镜」后第二版角点全程 (5,229,14) 稳定。
+    // 打瞌睡会低头伏身，定格高度 376px（比基准小 5%），属预期。
+    sleep: { url: '/pet/assets/outfit-scarf-sleep.webm', seconds: 5.02 },
   },
 }
 

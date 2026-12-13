@@ -25,7 +25,7 @@
 |---|---|---|---|
 | 1 | scarf | idle | **done (2026-12-13)** |
 | 2 | scarf | thinking | **done (2026-12-14)** |
-| 3 | scarf | sleep | todo |
+| 3 | scarf | sleep | **done (2026-12-14)** |
 | 4 | scarf | alert | todo |
 | 5 | scarf | celebrate | **done (2026-12-14)** |
 | 6 | scarf | focus | todo |

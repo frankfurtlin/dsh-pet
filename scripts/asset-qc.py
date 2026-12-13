@@ -33,8 +33,13 @@ try:
 except ImportError:  # pragma: no cover
     sys.exit("需要 Pillow：pip install pillow")
 
+try:  # 有 numpy 就快 100 倍；没有退回 PIL 的 C 实现，判据不变
+    import numpy as np
+except ImportError:  # pragma: no cover
+    np = None
+
 ALPHA_CUT = 8          # alpha 低于这个当背景
-DIFF_PIXEL = 16        # 单通道差超过这个算「这个像素变了」
+DIFF_PIXEL = 16        # 单通道差超过这个算「这个像素变了」（仅作参考值输出）
 
 # 判据（拿已验收素材标定，见文件头）
 LIMITS = {
@@ -42,7 +47,13 @@ LIMITS = {
     "heightBaseline": 396,
     "heightTolerance": 0.10,
     "transparent": (0.30, 0.80),
-    "diffPixels": (0.02, None),  # 相邻帧里至少 2% 的像素有变化
+    # 帧间差：**RGB 平均绝对差**（0–255 尺度），跟 docs/state-video-runbook.md 第 128 行
+    # 打印的算法是同一个东西，下限 0.3 也是那三份文档写的那个数。
+    # 2026-12-14 修正：这里原来卡的是「变化像素占比 ≥2%」（DIFF_PIXEL=16 的口径），
+    # 那个下限从没跟已验收素材对过——实测九条已验收素材是 0.04%–11.7%，七条会误杀，
+    # 连 assets/state-sleep.webm（0.041%）都过不了。静止对照（同一帧复制 301 次）是 0.000%。
+    # 现在按文档口径卡 meanAbsDiff ≥ 0.3，变化像素占比只作为参考值输出。
+    "meanAbsDiff": (0.3, None),
     "aspectMedian": (None, 1.0),
     "aspectMax": (None, 1.2),
     "duration": {"action": (0.8, 2.6), "state": (3.5, 6.5), "outfit": (3.5, 6.5)},
@@ -102,6 +113,7 @@ def measure(frames: list[Path]) -> dict:
     heights, aspects, transparent = [], [], []
     prev = None
     diffs = []
+    means = []
     for path in frames:
         image = Image.open(path).convert("RGBA")
         alpha = image.getchannel("A")
@@ -116,14 +128,9 @@ def measure(frames: list[Path]) -> dict:
         opaque = sum(histogram[ALPHA_CUT:])
         transparent.append(1 - opaque / total)
         if prev is not None:
-            a = prev.tobytes()
-            b = image.tobytes()
-            changed = 0
-            for i in range(0, len(a), 4):
-                if (abs(a[i] - b[i]) > DIFF_PIXEL or abs(a[i + 1] - b[i + 1]) > DIFF_PIXEL
-                        or abs(a[i + 2] - b[i + 2]) > DIFF_PIXEL or abs(a[i + 3] - b[i + 3]) > DIFF_PIXEL):
-                    changed += 1
+            changed, meanabs = frame_diff(prev, image)
             diffs.append(changed / total)
+            means.append(meanabs)
         prev = image
     heights.sort()
     aspects.sort()
@@ -136,7 +143,29 @@ def measure(frames: list[Path]) -> dict:
         "aspectMax": round(aspects[-1], 3) if aspects else 0,
         "transparentMedian": round(sorted(transparent)[len(transparent) // 2], 3) if transparent else 0,
         "diffPixelsMedian": round(sorted(diffs)[len(diffs) // 2], 4) if diffs else 0,
+        # 口径与 runbook 第 128 行一致：整段「相邻帧 RGB 平均绝对差」的均值
+        "meanAbsDiff": round(sum(means) / len(means), 3) if means else 0,
     }
+
+
+def frame_diff(prev: Image.Image, image: Image.Image) -> tuple[int, float]:
+    """相邻两帧的（变化像素数, RGB 平均绝对差）。两个口径都留着：前者肉眼更直觉，
+    后者才是 docs 里写的判据。"""
+    if np is not None:
+        delta = np.asarray(prev, dtype=np.int16) - np.asarray(image, dtype=np.int16)
+        delta = np.abs(delta)
+        changed = int((delta[..., :3] > DIFF_PIXEL).any(axis=2).sum())
+        return changed, float(delta[..., :3].mean())
+    from PIL import ImageChops, ImageStat
+    diff = ImageChops.difference(prev.convert("RGB"), image.convert("RGB"))
+    meanabs = sum(ImageStat.Stat(diff).mean) / 3
+    a, b = prev.tobytes(), image.tobytes()
+    changed = 0
+    for i in range(0, len(a), 4):
+        if (abs(a[i] - b[i]) > DIFF_PIXEL or abs(a[i + 1] - b[i + 1]) > DIFF_PIXEL
+                or abs(a[i + 2] - b[i + 2]) > DIFF_PIXEL or abs(a[i + 3] - b[i + 3]) > DIFF_PIXEL):
+            changed += 1
+    return changed, meanabs
 
 
 def judge(stats: dict, meta: dict, kind: str) -> list[dict]:
@@ -157,8 +186,9 @@ def judge(stats: dict, meta: dict, kind: str) -> list[dict]:
     low, high = LIMITS["transparent"]
     add("透明比例", low <= stats["transparentMedian"] <= high,
         f"{stats['transparentMedian']:.0%}（期望 {low:.0%}–{high:.0%}）")
-    add("帧间差", stats["diffPixelsMedian"] >= LIMITS["diffPixels"][0],
-        f"变化像素 {stats['diffPixelsMedian']:.2%}/帧（下限 {LIMITS['diffPixels'][0]:.0%}）")
+    add("帧间差", stats["meanAbsDiff"] >= LIMITS["meanAbsDiff"][0],
+        f"平均绝对差 {stats['meanAbsDiff']:.3f}（下限 {LIMITS['meanAbsDiff'][0]}；"
+        f"变化像素 {stats['diffPixelsMedian']:.2%}/帧 仅供参考）")
     if kind in ("action", "outfit-action"):
         add("宽高比中位", stats["aspectMedian"] <= LIMITS["aspectMedian"][1],
             f"{stats['aspectMedian']}（上限 {LIMITS['aspectMedian'][1]}）")
