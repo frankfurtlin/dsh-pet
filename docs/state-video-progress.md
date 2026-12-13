@@ -1,6 +1,7 @@
 # 噜噜素材：进度清单
 
-每天的值守任务从这里按优先级挑第一条 `status != done` 的做。做完把状态改成 `done (2026-MM-DD)` 并写备注。
+值守任务（每 6 小时）从这里按优先级挑第一条 `status != done` 的做，操作手册见
+[`pet-watchdog.md`](pet-watchdog.md)；机读接口是 `python3 scripts/asset-queue.py next`。做完把状态改成 `done (2026-MM-DD)` 并写备注。
 
 两类素材要求不同：
 
@@ -19,7 +20,7 @@
 
 | 优先级 | 状态 | 素材 | 来源 | status | 备注 |
 |---|---|---|---|---|---|
-| 3 | `focus` | `assets/state-focus.webm` | — | **todo** | 目前直接复用 idle（只改播放速度 0.85×），没有「专心盯屏幕」的专属动作。 |
+| 3 | `focus` | `assets/state-focus.webm` | 已有素材 | **done (2026-12-13)** | 2026-12-02 就生成好了但一直没接线（`PET_STATE_VIDEOS.focus` 还指着 idle）；2026-12-13 接上，`asset-qc.py` 复检通过：397px、63% 透明、5.02s。 |
 | 4 | `celebrate` | `assets/state-celebrate.webm` | 即梦 Seedance 1.0 Fast | **needs-reshoot** | 蹦跳幅度太大，并集 bbox 把整条缩了一档：角色高 351，比其余几条（393–395）小约 12%。重出时收敛成「蹦一次」。 |
 | 5 | `alert` | `assets/state-alert.webm` | 可灵 Kling 4.0 | done (2026-12-01) | 24fps、405px。 |
 | 6 | `idle` | `assets/state-idle.webm` | 即梦 Seedance 1.0 Fast | done (2026-12-01) | 395px、60fps。 |

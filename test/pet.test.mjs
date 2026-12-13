@@ -154,7 +154,10 @@ test('位图形象：图集协议、动作表与 host 直供素材', () => {
   assert.equal(lulu.sprite.frameW, 192)
   assert.equal(lulu.sprite.frameH, 208)
   assert.equal(lulu.sprite.cols, 8)
-  assert.equal(lulu.sprite.rows, 11)
+  // 2026-12-13：图集改成从 3D 状态视频抽帧拼的 8×9（脚本 scripts/webm-to-atlas.py），
+  // 不再有行 9–10 的 16 向注视帧
+  assert.equal(lulu.sprite.rows, 9)
+  assert.equal(lulu.sprite.gaze, undefined, '9 行图集不该挂注视帧')
 
   // Codex pet 协议 v2：行 0–8 九个动作，有效帧数固定；校验它们没被改错位
   const expected = {
@@ -272,30 +275,37 @@ test('构建产物：素材全部走 /pet/assets，引用的文件都在磁盘�
 
 test('16 向注视：角度→注视帧→图集格子', () => {
   const { get } = loadSources(['characters.js'])
-  const gaze = get('petSpriteGaze')('lulu')
-  assert.ok(gaze, '位图角色必须带注视帧表')
+  // 内置噜噜现在是 9 行图集（没有注视帧），这条测的是**协议本身**：
+  // 自备 11 行图集仍然要吃 gaze 表，所以用一份合成 sprite 跑数学。
+  const sprite = {
+    frameW: 192, frameH: 208, cols: 8, rows: 11,
+    gaze: get('PET_SPRITE_GAZE'),
+  }
+  assert.equal(get('petSpriteGaze')('lulu'), null, '内置噜噜没有注视帧')
+  const gaze = get('petSpriteGaze')('self-11', sprite)
+  assert.ok(gaze, '11 行图集应带注视帧表')
   assert.deepEqual([...gaze.rows], [9, 10], '注视帧在协议的行 9–10')
   assert.equal(gaze.count, 16)
   assert.equal(gaze.stepDeg, 22.5)
 
   const index = get('petSpriteGazeIndex')
   // 屏幕坐标：0°=右、90°=下（atan2(dy,dx)）；第 0 格朝正上，逐格顺时针 22.5°
-  assert.equal(index('lulu', -90), 0, '正上')
-  assert.equal(index('lulu', -67.5), 1)
-  assert.equal(index('lulu', 0), 4, '正右')
-  assert.equal(index('lulu', 90), 8, '正下')
-  assert.equal(index('lulu', 180), 12, '正左')
-  assert.equal(index('lulu', -270), 8, '跨 0° 环绕等价')
+  assert.equal(index('self-11', -90, sprite), 0, '正上')
+  assert.equal(index('self-11', -67.5, sprite), 1)
+  assert.equal(index('self-11', 0, sprite), 4, '正右')
+  assert.equal(index('self-11', 90, sprite), 8, '正下')
+  assert.equal(index('self-11', 180, sprite), 12, '正左')
+  assert.equal(index('self-11', -270, sprite), 8, '跨 0° 环绕等价')
 
   const cell = get('petSpriteGazeCell')
-  assert.deepEqual({ ...cell('lulu', 0) }, { index: 0, row: 9, col: 0, x: 0, y: -1872 })
-  assert.deepEqual({ ...cell('lulu', 7) }, { index: 7, row: 9, col: 7, x: -1344, y: -1872 })
-  assert.deepEqual({ ...cell('lulu', 8) }, { index: 8, row: 10, col: 0, x: 0, y: -2080 })
-  assert.deepEqual({ ...cell('lulu', 12) }, { index: 12, row: 10, col: 4, x: -768, y: -2080 })
-  assert.equal(cell('lulu', 16).index, 0, '越界索引应回绕')
+  assert.deepEqual({ ...cell('self-11', 0, sprite) }, { index: 0, row: 9, col: 0, x: 0, y: -1872 })
+  assert.deepEqual({ ...cell('self-11', 7, sprite) }, { index: 7, row: 9, col: 7, x: -1344, y: -1872 })
+  assert.deepEqual({ ...cell('self-11', 8, sprite) }, { index: 8, row: 10, col: 0, x: 0, y: -2080 })
+  assert.deepEqual({ ...cell('self-11', 12, sprite) }, { index: 12, row: 10, col: 4, x: -768, y: -2080 })
+  assert.equal(cell('self-11', 16, sprite).index, 0, '越界索引应回绕')
   // 16 格必须全部落在 9–10 行内，不能读到图集外面
   for (let i = 0; i < 16; i += 1) {
-    const current = cell('lulu', i)
+    const current = cell('self-11', i, sprite)
     assert.ok(current.row === 9 || current.row === 10, `第 ${i} 格行号越界：${current.row}`)
     assert.ok(current.col >= 0 && current.col <= 7)
   }
@@ -474,12 +484,15 @@ test('位图噜噜：Codex 协议、独立素材、16 向注视', () => {
     assert.ok(statSync(file).size <= 768 * 1024, `${pet.id} 素材超预算`)
   }
 
-  // 11 行图集（噜噜）才有第 9–10 行注视帧
-  const gazeIds = ['lulu']
-  for (const id of gazeIds) assert.ok(sprites.find((pet) => pet.id === id).sprite.gaze, `${id} 应带 16 向注视`)
-  for (const pet of sprites.filter((entry) => !gazeIds.includes(entry.id))) {
+  // 内置噜噜是 9 行图集（从 3D 视频抽帧拼的），不该挂注视帧；
+  // 但协议本身仍然支持 11 行 + gaze（用户自备图集走这条路），用合成配置钉住。
+  for (const pet of sprites) {
+    assert.equal(pet.sprite.rows, 9, `${pet.id} 应为 9 行图集`)
     assert.equal(pet.sprite.gaze, undefined, `${pet.id} 的图集只有 9 行，不该挂注视`)
   }
+  const elevenRow = get('petSpritePack')('__DSH_PET_ASSET_X__', { rows: 11, gaze: true })
+  assert.deepEqual([...elevenRow.gaze.rows], [9, 10], '11 行图集才有第 9–10 行注视帧')
+  assert.equal(elevenRow.gaze.count, 16)
 })
 
 test('构建产物是最新的，且形状符合 ModuleLoader 契约', () => {
@@ -964,4 +977,110 @@ test('自备形象流水线：图片 → 抠底裁边缩放 → 内联数据模�
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }
+})
+
+/**
+ * 手感层（client-src/feel.js）。
+ *
+ * 这里测的是"算得对不对"，不是"看起来动没动"：挤压曲线首尾归零、甩抛速度的取舍、
+ * 飞行积分会不会把宠物留在视口外、以及 Safari 上要不要关掉透明视频。
+ * 浏览器里的真实观感由 scripts/verify-ui.mjs 负责。
+ */
+test('手感层：挤压脉冲首尾归零，中段压扁又拉宽', () => {
+  const { get } = loadSources(['feel.js'])
+  const amount = get('petFeelSquashAmount')
+  assert.equal(amount(0), 0, '0 时刻不形变')
+  assert.equal(amount(1), 0, '结束时刻回到原样')
+  assert.equal(amount(-0.2), 0, '区间外不形变')
+  assert.equal(amount(1.2), 0, '区间外不形变')
+  const middle = amount(0.5)
+  assert.ok(middle > 0.95 && middle <= 1, `中段挤压量应接近峰值：${middle}`)
+  assert.ok(amount(0.5) >= amount(0.35), '峰值在 0.5 附近')
+  assert.ok(amount(0.5) >= amount(0.65), '峰值在 0.5 附近')
+})
+
+test('手感层：拖拽倾斜按速度线性，超速钉在上限', () => {
+  const { get } = loadSources(['feel.js'])
+  const tilt = get('petFeelTilt')
+  assert.equal(tilt(0), 0)
+  assert.ok(tilt(300) > 0 && tilt(300) < 8, `300px/s 应是中间角度：${tilt(300)}`)
+  assert.equal(tilt(900), 8, '达到设计速度时用满角度')
+  assert.equal(tilt(50000), 8, '再快也不许翻过去')
+  assert.equal(tilt(-50000), -8, '向左拖取反')
+  assert.equal(tilt(Number.NaN), 0, '脏数据按 0 处理')
+})
+
+test('手感层：松手前停住了就不算甩（放置 ≠ 甩抛）', () => {
+  const { get } = loadSources(['feel.js'])
+  const speed = get('petFeelThrowSpeed')
+  const fast = [
+    { t: 0, x: 0, y: 0 },
+    { t: 16, x: 12, y: -3 },
+    { t: 32, x: 30, y: -6 },
+  ]
+  const thrown = speed(fast, 38)
+  assert.ok(thrown, '快速拖动后立刻松手应该给出速度')
+  assert.ok(thrown.vx > 0 && thrown.vy < 0, `方向应与拖动一致：${JSON.stringify(thrown)}`)
+
+  assert.equal(speed(fast, 400), null, '松手前停了 350ms：这是放下，不是甩')
+  assert.equal(speed([{ t: 0, x: 0, y: 0 }], 10), null, '只有一个采样点估不出速度')
+  const parked = [{ t: 0, x: 0, y: 0 }, { t: 40, x: 2, y: 0 }, { t: 44, x: 3, y: 0 }]
+  assert.ok(speed(parked, 46) === null, '位移太小（手抖）不甩')
+  const slow = [{ t: 0, x: 0, y: 0 }, { t: 40, x: 6, y: 0 }]
+  assert.equal(speed(slow, 44), null, '低于最低甩速不甩')
+  const fling = [{ t: 0, x: 0, y: 0 }, { t: 16, x: 2000, y: 0 }]
+  const capped = speed(fling, 20)
+  assert.ok(capped && Math.hypot(capped.vx, capped.vy) <= 1500 + 1e-6, '初速要夹在上限内')
+})
+
+test('手感层：飞行帧有摩擦、撞边反弹、最终停下且不出视口', () => {
+  const { get } = loadSources(['feel.js'])
+  const step = get('petFeelFlightStep')
+  const bounds = { minX: 0, maxX: 1200, minY: 0, maxY: 800 }
+
+  const still = step({ x: 100, y: 200, vx: 0, vy: 0 }, 1 / 60, bounds)
+  assert.equal(still.stopped, true, '没速度立即判定停下')
+  assert.equal(still.x, 100)
+  assert.equal(still.y, 200)
+
+  const glide = step({ x: 100, y: 200, vx: 600, vy: 0 }, 1 / 60, null)
+  assert.ok(glide.x > 100, '向右飞应该往右走')
+  assert.ok(glide.vx > 0 && glide.vx < 600, '每一帧都在减速')
+
+  const bounce = step({ x: 1, y: 100, vx: -500, vy: 0 }, 1 / 60, bounds)
+  assert.ok(bounce.bounce > 0, '撞左边界要报告撞击速度')
+  assert.ok(bounce.x >= bounds.minX, '不许飞出左边界')
+  assert.ok(bounce.vx > 0, '撞墙后反向')
+
+  let point = { x: 300, y: 300, vx: 900, vy: 600 }
+  let frames = 0
+  let outOfBounds = false
+  while (!point.stopped && frames < 600) {
+    point = step(point, 1 / 60, bounds)
+    frames += 1
+    if (point.x < bounds.minX || point.x > bounds.maxX || point.y < bounds.minY || point.y > bounds.maxY) outOfBounds = true
+  }
+  assert.equal(point.stopped, true, `应能在 10 秒内停下（实际 ${frames} 帧）`)
+  assert.equal(outOfBounds, false, '全程不许出视口')
+  assert.ok(frames > 10, '不是一步就停')
+})
+
+test('手感层：Safari/WebKit 关掉透明视频，Chromium/Firefox 放行', () => {
+  const { get } = loadSources(['feel.js'])
+  const safe = get('petFeelVideoAlphaSafe')
+  const macSafari = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15'
+  const macChrome = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+  const macFirefox = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:133.0) Gecko/20100101 Firefox/133.0'
+  const iphoneSafari = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1'
+  const iphoneChrome = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.0.0 Mobile/15E148 Safari/604.1'
+  const linuxChrome = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+  const windowsEdge = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0'
+  assert.equal(safe(macSafari), false, 'macOS Safari 会丢 alpha，必须退回图集')
+  assert.equal(safe(iphoneSafari), false)
+  assert.equal(safe(iphoneChrome), false, 'iOS 上 Chrome 也是 WebKit')
+  assert.equal(safe(macChrome), true)
+  assert.equal(safe(macFirefox), true)
+  assert.equal(safe(linuxChrome), true)
+  assert.equal(safe(windowsEdge), true)
+  assert.equal(safe(''), true, '拿不到 UA 时按可用处理（别把桌面 Chromium 误伤）')
 })

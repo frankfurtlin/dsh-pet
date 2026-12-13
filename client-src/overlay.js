@@ -207,6 +207,8 @@ function petCreateOverlay(deps) {
     /** 上一次弹上下文告警的时刻（每跨一档只提醒一次） */
     usageWarnedAt: 0,
     usageWarnedLevel: null,
+    /** 拖拽结束后的合成 click 要吞掉：时间戳之前到达的 click 都不算"摸头" */
+    clickBlockedUntil: 0,
   }
 
   /** 标签页标题闪烁器：等审批时闪，处理完立刻恢复。 */
@@ -234,6 +236,20 @@ function petCreateOverlay(deps) {
   figure.style.width = '100%'
   figure.style.height = '100%'
   figure.appendChild(bubble)
+
+  /**
+   * 手感层：视频只负责「整只换姿势」，按压/回弹/拖拽倾斜/甩抛落地这些即时反馈
+   * 由 feel.js 写在 figure 的 --pet-sx/--pet-sy/--pet-tilt 上（独立 scale/rotate
+   * 属性，不覆盖原有的 transform: scale(--pet-scale)）。
+   */
+  const feel = petCreateFeel({
+    figure,
+    motionOn: () => {
+      const settings = store.getSettings()
+      if (settings.motion === 'off') return false
+      return !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)
+    },
+  })
 
   // 装扮层：围巾/帽子/眼镜这些常驻配饰，画在角色之上、动作道具之下。
   const outfitLayer = petEl('div', { class: 'dsh-pet-outfit-layer', 'aria-hidden': 'true' })
@@ -271,6 +287,24 @@ function petCreateOverlay(deps) {
   const brokenStateVideos = new Set()
 
   /**
+   * 透明视频在这台机器上可信吗？
+   *
+   * macOS / iOS 的 WebKit 能解码 VP9，但会把 alpha 丢掉，播出来是一块黑底盖住宠物；
+   * `canPlayType` 查不出来，只能按 UA 判断（细节与结论见 feel.js 的
+   * petFeelVideoAlphaSafe）。不可信时状态/动作都退回图集与胶片条——扁 2D 也比黑框好。
+   * 结论只算一次，并写进 `data-video-alpha`，排查时一眼能看到是哪条分支。
+   */
+  let videoAlphaSafe = null
+  const transparentVideoOk = () => {
+    if (videoAlphaSafe === null) {
+      const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent
+      videoAlphaSafe = petFeelVideoAlphaSafe(ua)
+      root.setAttribute('data-video-alpha', videoAlphaSafe ? 'ok' : 'unsafe')
+    }
+    return videoAlphaSafe
+  }
+
+  /**
    * play() 被拒绝时的处理。
    *
    * 换源（换状态）会打断上一次 play()，浏览器给的是 AbortError「interrupted by a new
@@ -303,6 +337,7 @@ function petCreateOverlay(deps) {
     const video = petStateVideo(root.getAttribute('data-char') ?? '', stateName)
     const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
     const wanted = Boolean(video)
+      && transparentVideoOk()
       && !brokenStateVideos.has(video.url)
       && root.getAttribute('data-motion') !== 'off'
       && !reduced
@@ -385,7 +420,7 @@ function petCreateOverlay(deps) {
     const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
     if (settings.motion === 'off' || reduced) return false
     const video = petStateVideo(root.getAttribute('data-char') ?? '', effectiveState())
-    return Boolean(video) && !brokenStateVideos.has(video.url)
+    return Boolean(video) && transparentVideoOk() && !brokenStateVideos.has(video.url)
   }
 
   const gazeAllowed = () =>
@@ -864,6 +899,60 @@ function petCreateOverlay(deps) {
     store.patchSettings({ dock: 'free', pos: { x: clamp01(rect.left / Math.max(1, viewport.width - size)), y } })
   }
 
+  /* ── 甩抛：松手后的惯性、撞边反弹与落地 ─────────────────────────────── */
+
+  /** 进行中的甩抛 rAF；0 = 没有在飞。 */
+  let flightRaf = 0
+
+  const stopFlight = () => {
+    if (flightRaf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(flightRaf)
+    flightRaf = 0
+  }
+
+  /**
+   * 松手后按初速继续滑行。
+   *
+   * 位置（root 的 left/top）和形变（figure 的 squash）分开写：位置由这里的积分负责，
+   * 形变交给 feel.land，互不抢 DOM。撞击速度决定压多深，停下那一刻落盘，刷新后还在原处。
+   *
+   * 关动效 / 系统 reduced motion 时直接不飞——用户要的是"别动"，不是"飞得慢一点"。
+   */
+  const startFlight = (vx, vy) => {
+    if (typeof requestAnimationFrame !== 'function') return
+    const settings = store.getSettings()
+    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (settings.motion === 'off' || reduced) return
+    stopFlight()
+    const rect = root.getBoundingClientRect()
+    const viewport = petViewport()
+    const bounds = {
+      minX: 0,
+      maxX: Math.max(0, viewport.width - rect.width),
+      minY: 0,
+      maxY: Math.max(0, viewport.height - rect.height),
+    }
+    let point = { x: rect.left, y: rect.top, vx, vy }
+    let last = petFeelNow()
+    const step = (timestamp) => {
+      const stamp = Number.isFinite(timestamp) ? timestamp : petFeelNow()
+      const dt = Math.min(0.05, Math.max(0.001, (stamp - last) / 1000))
+      last = stamp
+      const next = petFeelFlightStep(point, dt, bounds)
+      point = next
+      root.setAttribute('data-dock', 'free')
+      root.style.left = `${Math.round(next.x)}px`
+      root.style.top = `${Math.round(next.y)}px`
+      if (next.bounce > 0) feel.land(next.bounce)
+      if (next.stopped) {
+        flightRaf = 0
+        persistPosition()
+        return
+      }
+      flightRaf = requestAnimationFrame(step)
+    }
+    flightRaf = requestAnimationFrame(step)
+  }
+
   const applyPosition = () => {
     const settings = store.getSettings()
     const viewport = petViewport()
@@ -892,7 +981,12 @@ function petCreateOverlay(deps) {
     if (event.button !== 0 && event.pointerType === 'mouse') return
     sound.prime()
     closeMenu()
+    // 上一只还没落地就又被抓住：立刻停下，接着跟手
+    stopFlight()
+    feel.press()
+    state.clickBlockedUntil = 0
     const rect = root.getBoundingClientRect()
+    const stamp = petFeelNow()
     state.drag = {
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -902,6 +996,8 @@ function petCreateOverlay(deps) {
       moved: false,
       width: rect.width,
       height: rect.height,
+      /** 最近若干次指针采样，松手时用它估甩抛初速（见 petFeelThrowSpeed） */
+      samples: [{ t: stamp, x: event.clientX, y: event.clientY }],
     }
     root.setAttribute('data-state', 'drag')
     dragDirection = 'right'
@@ -925,6 +1021,15 @@ function petCreateOverlay(deps) {
       dragDirection = nextDirection
       syncSpriteAction()
     }
+    // 倾斜跟手：横向速度换算成角度，松手时 stopTilt 让它自己回正。
+    const stamp = petFeelNow()
+    const previous = drag.samples[drag.samples.length - 1]
+    if (previous) {
+      const seconds = Math.max(0.001, (stamp - previous.t) / 1000)
+      feel.tiltTo(petFeelTilt((event.clientX - previous.x) / seconds))
+    }
+    drag.samples.push({ t: stamp, x: event.clientX, y: event.clientY })
+    if (drag.samples.length > 16) drag.samples.shift()
     const viewport = petViewport()
     const left = Math.max(0, Math.min(viewport.width - drag.width, event.clientX - drag.offsetX))
     const top = Math.max(0, Math.min(viewport.height - drag.height, event.clientY - drag.offsetY))
@@ -935,16 +1040,20 @@ function petCreateOverlay(deps) {
 
   const onPointerUp = (event) => {
     const drag = state.drag
+    const stamp = petFeelNow()
     state.drag = null
     window.removeEventListener('pointermove', onPointerMove)
     window.removeEventListener('pointerup', onPointerUp)
     window.removeEventListener('pointercancel', onPointerUp)
+    feel.stopTilt()
     renderState()
     if (!drag) return
     if (!drag.moved) {
       // 没拖动 = 一次点击：交给 click 处理器（双击由 dblclick 覆盖）
       return
     }
+    // 拖完松手时浏览器还会补一个 click（down/up 落在同一元素上），那个不是"摸头"。
+    state.clickBlockedUntil = stamp + 320
     // 吸附：只有真的贴到左/右边缘（容差 SNAP_MARGIN）才回角落贴边，
     // 否则就停在松手的地方。原来按视口 35% 判断，等于「拖到哪都弹回角落」。
     const rect = root.getBoundingClientRect()
@@ -954,18 +1063,25 @@ function petCreateOverlay(deps) {
     if (nearLeft || nearRight) {
       root.setAttribute('data-dock', nearLeft ? 'left' : 'right')
       root.style.left = ''
-    } else {
-      root.setAttribute('data-dock', 'free')
+      persistPosition()
+      state.lastActivity = Date.now()
+      return
     }
+    root.setAttribute('data-dock', 'free')
     persistPosition()
+    // 松手前没有停住（并且够快）才算"甩"；否则就是放下，只给一个很小的落地反馈。
+    const release = petFeelThrowSpeed(drag.samples, stamp)
+    if (release) startFlight(release.vx, release.vy)
+    else feel.land(260)
     state.lastActivity = Date.now()
     void event
   }
 
   const onClick = (event) => {
-    if (state.drag?.moved) return
+    if (petFeelNow() < state.clickBlockedUntil) return
     event.stopPropagation()
     sound.prime()
+    feel.tap()
     if (clickTimer !== null) return
     clickTimer = setTimeout(() => {
       clickTimer = null
@@ -979,6 +1095,7 @@ function petCreateOverlay(deps) {
       clearTimeout(clickTimer)
       clickTimer = null
     }
+    feel.land(900)
     doJump()
   }
 
@@ -1089,6 +1206,7 @@ function petCreateOverlay(deps) {
     const video = petActionVideo(characterId, actionId)
     const layer = videoLayer()
     if (!video || !layer) return false
+    if (!transparentVideoOk()) return false
     if (state.videoBroken.has(`${characterId}:${actionId}`)) return false
     // 关了动效（或系统要求减少动态效果）就不放视频：退回胶片条，它的 CSS 动画会被暂停，
     // 等于定格在片段第一帧，比让整个角色消失好
@@ -1423,6 +1541,8 @@ function petCreateOverlay(deps) {
     root.style.setProperty('--pet-size', `${Math.max(56, Math.min(200, settings.size))}px`)
     root.setAttribute('data-char', settings.character)
     root.setAttribute('data-motion', settings.motion === 'off' ? 'off' : 'auto')
+    // 关动效：手感层立刻复位（CSS 媒体查询只挡新动画，挡不住进行中的 rAF 写入）
+    if (settings.motion === 'off') feel.reset()
     root.setAttribute('data-mobile', settings.mobile === 'show' ? 'show' : 'hide')
     // 关掉「工具级状态」后：不参与状态仲裁、不弹工具/回合气泡，活动流连接照旧（设置页要看在线状态）
     root.setAttribute('data-feed', settings.liveFeed === false ? 'off' : 'on')
@@ -1473,6 +1593,43 @@ function petCreateOverlay(deps) {
   }
 
   /* ── 挂载 / 卸载 ────────────────────────────────────────────────────── */
+
+  /**
+   * 标签页切到后台：把视频全部暂停。
+   *
+   * 桌宠的状态视频是 60fps 的 VP9-alpha 循环，浏览器不会因为标签页看不见就停掉媒体解码；
+   * 挂着不看也一直吃 CPU。回到前台再交给 syncStateVideo 重新挑当前状态那一条，
+   * 动作视频则从暂停处继续。
+   */
+  const pauseVideos = () => {
+    for (const layer of figure.querySelectorAll('video')) {
+      try {
+        layer.pause()
+      } catch (error) {
+        console.warn('[dsh-pet] pause video failed', error)
+      }
+    }
+  }
+
+  const resumeVideos = () => {
+    syncStateVideo()
+    if (root.getAttribute('data-clip-active') !== 'video') return
+    const layer = figure.querySelector('.dsh-pet-video')
+    if (!layer) return
+    const played = layer.play()
+    if (played && typeof played.catch === 'function') played.catch(() => {})
+  }
+
+  const onVisibilityChange = () => {
+    if (typeof document === 'undefined') return
+    if (document.visibilityState === 'hidden') {
+      stopFlight()
+      feel.reset()
+      pauseVideos()
+      return
+    }
+    resumeVideos()
+  }
 
   const listeners = []
 
@@ -1568,7 +1725,9 @@ function petCreateOverlay(deps) {
           const idle = state.facts.pending + state.facts.unread + state.facts.running === 0
           const settings = store.getSettings()
           const visible = settings.enabled && Date.now() >= state.hiddenUntil
-          if (idle && visible && !state.action && !state.focus && !state.drag && !state.menuOpen && !state.sleeping) {
+          // 标签页在后台时不自主表演：视频已经暂停，再起一条只会白解码
+          const onScreen = typeof document === 'undefined' || document.visibilityState !== 'hidden'
+          if (idle && visible && onScreen && !state.action && !state.focus && !state.drag && !state.menuOpen && !state.sleeping) {
             playAction(petRandomIdleAction(), { silent: true })
           }
           scheduleIdleAction()
@@ -1597,11 +1756,14 @@ function petCreateOverlay(deps) {
       // 视口变化时重新夹住自由位置，避免窗口缩小后宠物跑到看不见的地方；
       // 菜单开着时也要重新落点，否则窗口一缩菜单又出界了
       on(window, 'resize', () => {
+        stopFlight()
         applyPosition()
         if (state.menuOpen) placeMenu()
       })
       // 注视：capture 不必要，passive 让滚动时不被拖慢
       on(window, 'pointermove', onGlobalPointerMove, { passive: true })
+      // 后台暂停媒体：桌宠常驻，别在看不见的标签页里一直解码视频
+      on(document, 'visibilitychange', onVisibilityChange)
     },
     destroy() {
       if (!state.mounted) return
@@ -1632,6 +1794,8 @@ function petCreateOverlay(deps) {
       figure.removeEventListener('dblclick', onDoubleClick)
       figure.removeEventListener('contextmenu', onContextMenu)
       figure.removeEventListener('keydown', onKeyDown)
+      stopFlight()
+      feel.destroy()
       titleFlash.stop()
       state.live = null
       state.liveTool = null

@@ -58,6 +58,15 @@
   display: block;
   transform: scale(var(--pet-scale));
   transform-origin: 50% 100%;
+  /* 手感层（feel.js）：按压/回弹/拖拽倾斜写在这三个变量上。
+   * 用独立的 scale/rotate 属性而不是 transform 简写——transform 已经被
+   * --pet-scale（尺寸档位）和拖拽时的 1.06 放大占用，写简写会互相覆盖。
+   * 默认值必须在这里定义：构建期会校验 var() 引用的 --pet-* 是否有着落。 */
+  --pet-sx: 1;
+  --pet-sy: 1;
+  --pet-tilt: 0deg;
+  scale: var(--pet-sx) var(--pet-sy);
+  rotate: var(--pet-tilt);
   pointer-events: auto;
   cursor: grab;
   outline: none;
@@ -218,9 +227,19 @@
   animation-play-state: paused;
 }
 
+/* 关动效 / 系统 reduced motion：手感层的形变一律归零（JS 侧也不再开 rAF，这里是双保险） */
+[data-dsh-pet][data-motion='off'] .dsh-pet-figure {
+  scale: 1;
+  rotate: 0deg;
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-dsh-pet] .dsh-pet-sprite {
     animation-play-state: paused;
+  }
+  [data-dsh-pet] .dsh-pet-figure {
+    scale: 1;
+    rotate: 0deg;
   }
 }
 

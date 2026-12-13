@@ -1,0 +1,113 @@
+# 噜噜素材值守：每 6 小时一轮
+
+定时任务「噜噜素材值守（每 6 小时）」照这份跑。目标是把噜噜的**状态视频**（6 条）和
+**装扮视频**（九件装扮 × 六状态 = 54 条）补齐，每条都走完
+生成 → 转码 → 机读 QC → 人眼 → 登记 → 构建 → 真机验收 → 回写队列。
+
+一轮**只做一条**。免费额度就那么多（可灵 66/天≈1 条，即梦 10–20 积分/天），
+贪多只会把额度耗在返工上。
+
+## 0. 先看还剩什么
+
+```bash
+cd /root/workspace/plugins/dsh-pet
+python3 scripts/asset-queue.py next          # 下一条 + 剩余条数
+python3 scripts/asset-queue.py next --json   # 值守脚本用这个
+```
+
+队列的两份文档就是真相源，别另建 JSON：
+
+- `docs/state-video-progress.md`（状态视频）
+- `docs/outfit-video-queue.md`（装扮视频）
+
+`next` 输出里带 `source` 与 `line`，直接按行号去读那一条的提示词与要求。
+
+## 1. 选平台（按顺序，先确认额度）
+
+| 顺序 | 平台 | 成本 | 判断 |
+|---|---|---|---|
+| 1 | 可灵 `klingai.com/app` | 50 灵感值/条 | 左下角数字 ≥ 50 就用，一天只够一条 |
+| 2 | 即梦 `jimeng.jianying.com` | Seedance 1.0 Fast 10 积分/条 | 720P 是会员墙 → 选 480P/Fast |
+| 3 | TapNow `app.tapnow.media` | Seedance 2.0 Mini 30 Tapies | 零水印，**适合动作**；不适合状态循环（首帧不逐像素一致） |
+
+两边都没额度：**当天不出片**。`asset-queue.py mark <id> --status blocked --note "可灵 40/66、即梦 0 积分"`，
+记一行收工，别反复重试。
+
+**不要**替用户勾「去 AI 水印」这类合规声明；水印用 `--mask` 挖掉。
+
+## 2. 出片
+
+- 状态循环：首帧固定 `images/state-src/ref-768.jpg`，提示词在
+  `docs/state-video-runbook.md`「五、各状态的提示词」。四条铁律（镜头静止、角色大小位置不变、
+  全身含脚在画面内、背景纯绿无其它物体）一句都不能删——这是不漂移的唯一保证。
+- 动作：见 `docs/state-video-progress.md` 的完成判据。
+- 装扮：**先出「戴着它的绿幕首帧」**（图片模型，约 1 积分），拿这张当视频首帧；
+  装扮描述在 `docs/outfit-video-queue.md` 的表里。产物 `images/outfits/<装扮>-ref.jpg`（已 gitignore）。
+
+下载到的源片放 `/tmp/pet-<id>-<date>.mp4`，别入库。
+
+## 3. 转码
+
+```bash
+python3 scripts/video-to-webm.py --video /tmp/xxx.mp4 --action <name> \
+    --fps 60 --crf 34 --erode 1 --fit-height 396 \
+    --mask "0,0,340,200" --out assets/<name>.webm
+```
+
+- 可灵**双水印**（左上「AI生成」+ 右下品牌），少遮一个会让并集 bbox 膨胀、角色被缩到 0.4；
+- 横向大位移动作必须 `--fit-height 396`，否则按并集定标会整条压扁；
+- 产物命名：状态 `state-<状态>.webm`、动作 `anim-<动作>.webm`、装扮 `outfit-<装扮>-<状态>.webm`
+  （只认 `[a-z0-9-]`，构建门禁 768KB）。
+
+## 4. 机读 QC（不许跳）
+
+```bash
+python3 scripts/asset-qc.py assets/<name>.webm --kind state|action|outfit --json
+```
+
+判据是拿已验收素材标定的：角色高 340–412（状态素材另外要求离基准 396 不超过 10%）、
+透明 30–80%、帧间差 ≥2%/帧、动作宽高比中位 ≤1.0、画布 384×416、时长按类型。
+失败就重出，别改阈值。
+
+## 5. 人眼（脚本判不了的）
+
+白底拼图看一眼：无水印残留、无黑边、无深色描边、**没有穿模/拉伸**、首末帧都回到正面站立
+（动作素材）。可以用 `ffmpeg -c:v libvpx-vp9 -i x.webm -pix_fmt rgba -vf "select='not(mod(n,10))'" x-%02d.png` 抽帧。
+
+## 6. 登记接线
+
+| 类型 | 改哪里 |
+|---|---|
+| 状态 | `client-src/characters.js` 的 `PET_STATE_VIDEOS`：`{ url: '__DSH_PET_ASSET_STATE_X__', seconds, rate }` |
+| 动作 | `PET_ACTION_VIDEOS` 加一条 `{ url: '__DSH_PET_ASSET_ANIM_X__', seconds }`，`seconds` 用 `asset-qc.py` 报的时长 |
+| 装扮 | **还没实现**：按 `docs/outfit-video-queue.md` 末尾的方案加 `PET_OUTFIT_STATE_VIDEOS`，`overlay.js` 的 `petStateVideo()` 多收 `outfit` 参数，命中就用装扮版、没有就回落共用版。第一次做装扮必须先把这段接线做掉，并补一条单测 |
+
+素材名 → 占位符：`state-focus.webm` → `__DSH_PET_ASSET_STATE_FOCUS__`（构建时统一换成 `/pet/assets/...`）。
+
+## 7. 验收闸门（缺一不可）
+
+```bash
+npm test          # 49/49
+npm run verify    # 155/155（PLAYWRIGHT_PATH=/root/workspace/plugins/dsh-kb/node_modules/playwright）
+```
+
+`npm run build` 之后再跑。客户端 bundle 是**按请求从磁盘读**的，刷新页面即可生效，**不用重启 DSH**；
+只有 host 半（`lib/*.mjs`、路由）改动才要重启。
+
+然后刷新 http://127.0.0.1:3080 ，肉眼确认新素材真的播出来了（状态切到对应态、动作点右键菜单）。
+
+## 8. 收尾
+
+```bash
+python3 scripts/asset-queue.py mark <id> --status done --note "即梦 Seedance 1.0 Fast，60fps，396px"
+```
+
+- 不合格就 `--status needs-reshoot` + 写清问题（像 celebrate 那条一样）；
+- 改完 `git add -A && git commit -m "feat(pet): <素材> 到位"`（**永不 push**）；
+- 在 `/root/logs/pet-watchdog/YYYYMMDD.md` 追加一行：做了什么、用的哪个站、配额剩多少、QC 数字；
+- 给用户 3–5 行汇报：本轮出的是哪条、剩余多少、下一轮预计做什么。
+
+## 什么时候停
+
+`asset-queue.py next` 返回 `"done": true` ⇒ 队列全清。这时汇报「全部完成」，并提醒用户
+删掉「噜噜素材值守（每 6 小时）」这个定时任务。

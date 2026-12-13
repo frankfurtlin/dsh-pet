@@ -873,7 +873,7 @@ async function main() {
   await page.waitForSelector('[data-dsh-pet] .dsh-pet-sprite', { state: 'attached', timeout: 30000 })
   await page.waitForTimeout(300)
 
-  // ── 只剩噜噜：位图噜噜按 11 行图集缩放（缩略图 800%×1100%） ──────────
+  // ── 只剩噜噜：位图噜噜按 9 行图集缩放（缩略图 800%×900%） ──────────
   await page.evaluate(() => {
     const key = 'dsh-pet:settings:v1'
     const current = JSON.parse(localStorage.getItem(key) ?? '{}')
@@ -893,8 +893,8 @@ async function main() {
       backgroundSize: style.backgroundSize,
       servedImage: /^url\("https?:\/\/[^"]*\/pet\/assets\/lulu\.webp"\)/.test(style.backgroundImage),
       idleLayers: root.querySelectorAll('.dsh-pet-state').length,
-      // 11 行图集：缩略图按 8 列 × 11 行缩放
-      thumbRule: styles.includes("[data-char='lulu'] .dsh-pet-sprite-thumb { background-size: 800% 1100%"),
+      // 9 行图集（2026-12-13 起从 3D 视频抽帧）：缩略图按 8 列 × 9 行缩放
+      thumbRule: styles.includes("[data-char='lulu'] .dsh-pet-sprite-thumb { background-size: 800% 900%"),
       // 至少 lulu 一张（用户自备的 u-*/a-* 形象会合法增加）
       cards: document.querySelectorAll('.dsh-pet-settings-char').length,
     }
@@ -902,7 +902,7 @@ async function main() {
   check(WIDTHS[0].width, '位图噜噜走自己的动作表（idle 动画名带 lulu）', luluOnly.char === 'lulu' && luluOnly.animation === 'dsh-pet-sprite-lulu-idle', `data-char=${luluOnly.char} animation=${luluOnly.animation}`)
   check(WIDTHS[0].width, '图集走 host 直供', luluOnly.servedImage, `background-image=${luluOnly.servedImage}`)
   check(WIDTHS[0].width, '位图噜噜挂了一层常驻状态视频（顶掉图集帧）', luluOnly.idleLayers === 1, `idle 层=${luluOnly.idleLayers}`)
-  check(WIDTHS[0].width, '位图缩略图按 11 行图集缩放（800%×1100%）', luluOnly.thumbRule, `backgroundSize=${luluOnly.backgroundSize}`)
+  check(WIDTHS[0].width, '位图缩略图按 9 行图集缩放（800%×900%）', luluOnly.thumbRule, `backgroundSize=${luluOnly.backgroundSize}`)
 
   // ── 右键菜单落点：贴边（尤其右上角）不许被视口裁掉 ──────────────────
   // 用户原话："噜噜如果在右上角，右键点击它弹窗会被页面边缘遮挡很多"
@@ -1051,6 +1051,9 @@ async function main() {
     await page.mouse.down()
     await page.mouse.move((fromX + targetX) / 2, (fromY + targetY) / 2, { steps: 6 })
     await page.mouse.move(targetX, targetY, { steps: 10 })
+    // 松手前停 140ms：真实用户"搬到这儿放下"都会顿一下，而手感层把"松手前停过"
+    // 判成放置、把"还在动就松手"判成甩抛。这个停顿让本用例测的是搬移，不是甩。
+    await page.waitForTimeout(140)
     await page.mouse.up()
     await page.waitForTimeout(420)
     return petLook()
@@ -1097,6 +1100,81 @@ async function main() {
   await page.waitForTimeout(400)
   const backHome = await petLook()
   check(WIDTHS[0].width, '恢复右下角默认落点', backHome.dock === 'right' && Math.abs(backHome.y - corner.y) <= 8, `dock=${backHome.dock} y=${backHome.y}`)
+
+  // ── 手感层：甩抛惯性 + 拖拽倾斜 ──────────────────────────────────────
+  // 之前宠物是"纯播片"：松手即停、拖拽零反馈。这里钉住两条真实手感，
+  // 免得以后为了"视频优先"又把 feel.js 那一层关掉。
+  const flickBox = await page.locator('[data-dsh-pet] .dsh-pet-figure').first().boundingBox()
+  const flickX = flickBox.x + flickBox.width / 2
+  const flickY = flickBox.y + flickBox.height / 2
+  // 两个手势分开测：① 拖起来看倾斜（松手前停一下，判成放置）；
+  // ② 快速甩一把（读状态会多一次往返，落在 60ms 的「松手前停住」判定里，所以不能混）。
+  await page.mouse.move(flickX, flickY)
+  await page.mouse.down()
+  await page.mouse.move(flickX - 120, flickY - 40, { steps: 3 })
+  await page.mouse.move(flickX - 200, flickY - 60, { steps: 3 })
+  await page.waitForTimeout(40)
+  const dragTilt = await page.evaluate(() => getComputedStyle(document.querySelector('[data-dsh-pet] .dsh-pet-figure')).rotate)
+  check(WIDTHS[0].width, '拖拽时整只会倾斜（手感层生效）', dragTilt !== 'none' && dragTilt !== '0deg', `rotate=${dragTilt}`)
+  await page.waitForTimeout(140)
+  await page.mouse.up()
+  await page.waitForTimeout(260)
+
+  const throwBox = await page.locator('[data-dsh-pet] .dsh-pet-figure').first().boundingBox()
+  const throwX = throwBox.x + throwBox.width / 2
+  const throwY = throwBox.y + throwBox.height / 2
+  await page.mouse.move(throwX, throwY)
+  await page.mouse.down()
+  await page.mouse.move(throwX - 120, throwY - 40, { steps: 3 })
+  // 采样点在这里读：读取本身要多一次往返，放在最后一次移动之前才不会把
+  // 「松手前停住超过 60ms」的判定踩坏（那会把甩判成放置）。
+  const releasePoint = await petLook()
+  await page.mouse.move(throwX - 250, throwY - 80, { steps: 3 })
+  await page.mouse.up()
+  await page.waitForTimeout(60)
+  const gliding = await petLook()
+  const glidedPx = Math.hypot(gliding.x - releasePoint.x, gliding.y - releasePoint.y)
+  check(WIDTHS[0].width, '甩出去后松手仍在滑行（惯性，不是原地播片）', glidedPx > 12, `滑行 ${glidedPx.toFixed(1)}px（${releasePoint.x},${releasePoint.y} → ${gliding.x},${gliding.y}）`)
+
+  await page.waitForTimeout(1100)
+  const landed = await petLook()
+  await page.waitForTimeout(260)
+  const settled = await petLook()
+  check(
+    WIDTHS[0].width,
+    '滑行会停下并落盘（刷新后还在甩到的位置）',
+    landed.dock === 'free' && Boolean(landed.pos) && Math.abs(settled.x - landed.x) <= 1 && Math.abs(settled.y - landed.y) <= 1,
+    `dock=${landed.dock} pos=${JSON.stringify(landed.pos)} 两帧差 ${settled.x - landed.x},${settled.y - landed.y}`,
+  )
+
+  // ── 省电：标签页切后台时视频必须暂停 ────────────────────────────────
+  // 状态视频是 60fps 的 VP9-alpha 循环，浏览器不会因为看不见就停解码。
+  const visibility = await page.evaluate(() => {
+    const root = document.querySelector('[data-dsh-pet]')
+    const layer = root.querySelector('.dsh-pet-state')
+    const read = () => ({ paused: layer ? layer.paused : null, active: root.hasAttribute('data-state-video') })
+    const before = read()
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+    document.dispatchEvent(new Event('visibilitychange'))
+    const hidden = read()
+    delete document.visibilityState
+    document.dispatchEvent(new Event('visibilitychange'))
+    return { before, hidden }
+  })
+  await page.waitForTimeout(160)
+  const resumed = await page.evaluate(() => {
+    const root = document.querySelector('[data-dsh-pet]')
+    const layer = root.querySelector('.dsh-pet-state')
+    return { paused: layer ? layer.paused : null, active: root.hasAttribute('data-state-video') }
+  })
+  check(
+    WIDTHS[0].width,
+    '标签页切后台暂停状态视频，回前台继续播',
+    visibility.before.paused === false && visibility.hidden.paused === true && resumed.paused === false && resumed.active === true,
+    JSON.stringify({ before: visibility.before, hidden: visibility.hidden, resumed }),
+  )
+
+  await resetCorner()
 
   // 设置浮层的点关闭：用户报过「打开设置后点内部任何一处都会关掉」。
   // 根因是每次打开都往 document 挂一份 pointerdown 监听、关闭却不注销，

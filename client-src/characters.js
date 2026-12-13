@@ -7,9 +7,16 @@
  * 384×416 画布出（角色高 396、脚底基线 406），渲染层当作 192×208 的层铺在位图本体上，
  * 所以动作 ↔ 待机切换不跳位置；播不了时退回胶片条（clip-cheer.webp）或程序化演出。
  *
- * 位图图集（assets/lulu.webp）：8 列 × 11 行、单格 192×208、RGBA —— 行 0–8 是 9 组状态
- * 动作（idle / 跑 / 挥手 / 跳 / 失败 / 等待 / 工作中 / 审阅…），行 9–10 是 16 向注视帧。
- * 图集负责拖拽、注视、以及视频覆盖不到的赶状态切换；矢量形象（petSvg 兜底）与用户自备
+ * 位图图集（assets/lulu.webp）：8 列 × **9 行**、单格 192×208、RGBA —— 行 0–8 是 9 组状态
+ * 动作（idle / 跑 / 挥手 / 跳 / 失败 / 等待 / 工作中 / 审阅…）。
+ *
+ * 2026-12-13：图集改成**从上面那批透明状态视频抽帧拼的**（scripts/webm-to-atlas.py）。
+ * 之前用的是上游 HatchPet 的 2D 大眼噜噜，和运行时这套 3D 视频不是同一只，用户看到
+ * 设置页预览/拖拽/视频没接上时的 2D 版直说「太丑」，所以整张换掉。代价是**没有 16 向
+ * 注视帧**（行 9–10，视频里没有可控眼球）：协议仍支持（rows: 11 + gaze: true，
+ * 用户自备 11 行图集照旧可用），只是内置噜噜不再挂 gaze，注视退化成一直正面看。
+ *
+ * 图集负责拖拽、以及视频覆盖不到的状态切换；矢量形象（petSvg 兜底）与用户自备
  * 形象走同一套 class 骨架，状态差异只体现在 root 的 data-state 上。
  *
  * 坐标系统一为 viewBox="0 0 100 100"，脚底贴 y=95，方便气泡/进度环对齐。
@@ -152,8 +159,8 @@ const PET_CHARACTERS = [
     id: 'lulu',
     label: { zh: '噜噜', en: 'Lulu' },
     kind: 'sprite',
-    // 11 行图集：第 0–8 行是 9 组状态动作，第 9–10 行是 16 向注视帧
-    sprite: petSpritePack('__DSH_PET_ASSET_LULU__', { rows: 11, gaze: true }),
+    // 9 行图集（0–8 行是 9 组状态动作）；没有注视帧，所以不传 gaze
+    sprite: petSpritePack('__DSH_PET_ASSET_LULU__', { rows: 9 }),
   },
 ]
 
@@ -477,8 +484,7 @@ function petSpriteScale(id, size) {
 }
 
 /** 这个位图角色有没有注视帧（矢量角色没有）。 */
-function petSpriteGaze(id) {
-  const sprite = petSprite(id)
+function petSpriteGaze(id, sprite = petSprite(id)) {
   return sprite?.gaze ?? null
 }
 
@@ -487,10 +493,11 @@ function petSpriteGaze(id) {
  *
  * @param {string} id 角色 id
  * @param {number} angleDeg atan2(dy, dx) 转成的角度：0° 朝右、90° 朝下
+ * @param {object} [sprite] 显式传入的图集配置（单测 / 自备 11 行图集用，默认按 id 查注册表）
  * @returns {number|null} 0–15；非位图/无注视帧时 null
  */
-function petSpriteGazeIndex(id, angleDeg) {
-  const gaze = petSpriteGaze(id)
+function petSpriteGazeIndex(id, angleDeg, sprite = petSprite(id)) {
+  const gaze = petSpriteGaze(id, sprite)
   if (!gaze) return null
   const step = gaze.stepDeg || 22.5
   const count = gaze.count || 16
@@ -500,9 +507,8 @@ function petSpriteGazeIndex(id, angleDeg) {
 }
 
 /** 注视帧序号 → 图集格子（row/col 与像素偏移）。 */
-function petSpriteGazeCell(id, index) {
-  const sprite = petSprite(id)
-  const gaze = sprite?.gaze
+function petSpriteGazeCell(id, index, sprite = petSprite(id)) {
+  const gaze = petSpriteGaze(id, sprite)
   if (!sprite || !gaze || index === null || index === undefined) return null
   const count = gaze.count || 16
   const safe = ((index % count) + count) % count
@@ -599,7 +605,7 @@ function petActionVideo(characterId, actionId) {
  * 视频后，同一套 384×416 画布、同一种渲染风格，换状态只是换一条循环 —— 任何状态下噜噜都在动。
  *
  * `rate` 是同一段素材在不同状态下的播放速度：睡觉放慢像犯困、专注略慢、干活略快。
- * 没有专属素材的状态复用 idle 那条，至少保证「一直在动」，而不是退回静态图集。
+ * 六个状态现在都有专属素材，不再复用 idle（focus 是最后接上的一条）。
  *
  * 素材：idle/state-hop/state-cheer 都是 384×416 的透明 VP9（与动作视频同一套画布协议），
  * 由动作视频切出能首尾相接的循环段（hop 0–15 帧、cheer 17–43 帧），`scripts/` 下可复现。
@@ -608,7 +614,9 @@ const PET_STATE_VIDEOS = {
   idle: { url: '__DSH_PET_ASSET_STATE_IDLE__', seconds: 5.02 },
   // 打瞌睡：闭眼、头一点一点（专属素材，不再复用 idle 放慢）
   sleep: { url: '__DSH_PET_ASSET_STATE_SLEEP__', seconds: 5.02, rate: 0.9 },
-  focus: { url: '__DSH_PET_ASSET_STATE_IDLE__', seconds: 5.02, rate: 0.85 },
+  // 专注：抬头盯着屏幕、轻微点头（state-focus.webm 2026-12-02 就生成了，一直没接线，
+  // 2026-12-13 接上；之前是复用 idle 放慢 0.85×）
+  focus: { url: '__DSH_PET_ASSET_STATE_FOCUS__', seconds: 5.02, rate: 1.0 },
   thinking: { url: '__DSH_PET_ASSET_STATE_THINKING__', seconds: 5.02, rate: 1.0 },
   // 提醒（待审批 / 出错）：抬头抬起前爪招呼
   alert: { url: '__DSH_PET_ASSET_STATE_ALERT__', seconds: 5.02, rate: 0.9 },

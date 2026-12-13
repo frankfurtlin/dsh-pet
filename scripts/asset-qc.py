@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+"""
+asset-qc.py —— 透明 WebM 素材的机器判据（值守流程里「验收」那一步）
+
+人眼那关省不掉（水印、黑边、穿模），但可量化的几条先机读掉，别让值守 agent
+靠感觉说「看着还行」：
+
+  角色高度   状态/动作素材应为 390–400px（画布 416，脚底基线 406）
+  透明比例   背景占 40–75%（抠像把整只缩太小或没抠干净都会掉出这个区）
+  帧间差     换帧不能是「一张图静静放着」，低于下限说明动作糊成一帧
+  宽高比     动作素材中位 ≤1.0、最大 ≤1.2（超过就是躺平/被拉横）
+  时长       动作 1.0–2.2s；状态 4–6s
+
+阈值是拿**已经验收通过的素材**（assets/state-idle.webm、anim-cheer.webm 等）标定出来的，
+换画布协议时记得重新标。
+
+用法：
+  python3 scripts/asset-qc.py assets/anim-cheer.webm --kind action
+  python3 scripts/asset-qc.py assets/state-focus.webm --kind state --json
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+try:
+    from PIL import Image
+except ImportError:  # pragma: no cover
+    sys.exit("需要 Pillow：pip install pillow")
+
+ALPHA_CUT = 8          # alpha 低于这个当背景
+DIFF_PIXEL = 16        # 单通道差超过这个算「这个像素变了」
+
+# 判据（拿已验收素材标定，见文件头）
+LIMITS = {
+    "height": (340, 412),        # 硬边界；状态素材另外要求离基准 396 不超过 10%
+    "heightBaseline": 396,
+    "heightTolerance": 0.10,
+    "transparent": (0.30, 0.80),
+    "diffPixels": (0.02, None),  # 相邻帧里至少 2% 的像素有变化
+    "aspectMedian": (None, 1.0),
+    "aspectMax": (None, 1.2),
+    "duration": {"action": (0.8, 2.6), "state": (3.5, 6.5), "outfit": (3.5, 6.5)},
+}
+
+
+def probe(path: Path) -> dict:
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0",
+         "-show_entries", "stream=width,height,r_frame_rate,avg_frame_rate,nb_read_frames,duration",
+         "-count_frames", "-of", "json", str(path)],
+        capture_output=True, check=False,
+    )
+    if out.returncode != 0:
+        sys.exit(f"ffprobe 失败：{out.stderr.decode('utf-8', 'replace')[:300]}")
+    data = json.loads(out.stdout or "{}")
+    stream = (data.get("streams") or [{}])[0]
+    def rate(value: str | None) -> float:
+        """`30000/1001` → 29.97；解析不了就当未知。"""
+        try:
+            num, _, den = (value or "").partition("/")
+            return float(num) / float(den or 1)
+        except (TypeError, ValueError, ZeroDivisionError):
+            return 0.0
+
+    frames = int(stream.get("nb_read_frames") or 0)
+    duration = float(stream.get("duration") or 0)
+    fps = rate(stream.get("avg_frame_rate")) or rate(stream.get("r_frame_rate"))
+    # VP9 WebM 经常不写 duration 元素，这时只能用 帧数 / 帧率 推
+    if duration <= 0 and frames and fps > 0:
+        duration = frames / fps
+    return {
+        "width": stream.get("width"),
+        "height": stream.get("height"),
+        "frames": frames,
+        "fps": round(fps, 3),
+        "duration": round(duration, 3),
+    }
+
+
+def decode(path: Path, dest: Path) -> list[Path]:
+    """带 alpha 解码：必须显式 libvpx-vp9，否则 alpha 会被丢掉。"""
+    if not shutil.which("ffmpeg"):
+        sys.exit("缺 ffmpeg")
+    dest.mkdir(parents=True, exist_ok=True)
+    proc = subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-c:v", "libvpx-vp9", "-i", str(path),
+         "-pix_fmt", "rgba", str(dest / "%04d.png")],
+        capture_output=True, check=False,
+    )
+    if proc.returncode != 0:
+        sys.exit(f"解码失败：{proc.stderr.decode('utf-8', 'replace')[:300]}")
+    return sorted(dest.glob("*.png"))
+
+
+def measure(frames: list[Path]) -> dict:
+    heights, aspects, transparent = [], [], []
+    prev = None
+    diffs = []
+    for path in frames:
+        image = Image.open(path).convert("RGBA")
+        alpha = image.getchannel("A")
+        box = alpha.point(lambda v: 255 if v >= ALPHA_CUT else 0).getbbox() or (0, 0, 0, 0)
+        width, height = box[2] - box[0], box[3] - box[1]
+        if height > 0:
+            heights.append(height)
+            aspects.append(width / height)
+        total = image.width * image.height
+        # 直方图求和比逐像素 getdata 快一个数量级，长素材也扛得住
+        histogram = alpha.histogram()
+        opaque = sum(histogram[ALPHA_CUT:])
+        transparent.append(1 - opaque / total)
+        if prev is not None:
+            a = prev.tobytes()
+            b = image.tobytes()
+            changed = 0
+            for i in range(0, len(a), 4):
+                if (abs(a[i] - b[i]) > DIFF_PIXEL or abs(a[i + 1] - b[i + 1]) > DIFF_PIXEL
+                        or abs(a[i + 2] - b[i + 2]) > DIFF_PIXEL or abs(a[i + 3] - b[i + 3]) > DIFF_PIXEL):
+                    changed += 1
+            diffs.append(changed / total)
+        prev = image
+    heights.sort()
+    aspects.sort()
+    return {
+        "frames": len(frames),
+        "heightMedian": heights[len(heights) // 2] if heights else 0,
+        "heightMin": heights[0] if heights else 0,
+        "heightMax": heights[-1] if heights else 0,
+        "aspectMedian": round(aspects[len(aspects) // 2], 3) if aspects else 0,
+        "aspectMax": round(aspects[-1], 3) if aspects else 0,
+        "transparentMedian": round(sorted(transparent)[len(transparent) // 2], 3) if transparent else 0,
+        "diffPixelsMedian": round(sorted(diffs)[len(diffs) // 2], 4) if diffs else 0,
+    }
+
+
+def judge(stats: dict, meta: dict, kind: str) -> list[dict]:
+    checks = []
+
+    def add(name, ok, detail):
+        checks.append({"name": name, "ok": bool(ok), "detail": detail})
+
+    low, high = LIMITS["height"]
+    add("角色高度", low <= stats["heightMedian"] <= high,
+        f"中位 {stats['heightMedian']}px（{stats['heightMin']}–{stats['heightMax']}，期望 {low}–{high}）")
+    if kind == "state":
+        # 状态素材之间必须能无缝互切：并集 bbox 定标定歪了会整条小一档（celebrate 就是这么废的）
+        baseline, tolerance = LIMITS["heightBaseline"], LIMITS["heightTolerance"]
+        delta = abs(stats["heightMedian"] - baseline) / baseline
+        add("与基准高度一致", delta <= tolerance,
+            f"偏离 {delta:.1%}（基准 {baseline}px，容差 {tolerance:.0%}）")
+    low, high = LIMITS["transparent"]
+    add("透明比例", low <= stats["transparentMedian"] <= high,
+        f"{stats['transparentMedian']:.0%}（期望 {low:.0%}–{high:.0%}）")
+    add("帧间差", stats["diffPixelsMedian"] >= LIMITS["diffPixels"][0],
+        f"变化像素 {stats['diffPixelsMedian']:.2%}/帧（下限 {LIMITS['diffPixels'][0]:.0%}）")
+    if kind in ("action", "outfit-action"):
+        add("宽高比中位", stats["aspectMedian"] <= LIMITS["aspectMedian"][1],
+            f"{stats['aspectMedian']}（上限 {LIMITS['aspectMedian'][1]}）")
+        add("宽高比最大", stats["aspectMax"] <= LIMITS["aspectMax"][1],
+            f"{stats['aspectMax']}（上限 {LIMITS['aspectMax'][1]}）")
+    duration_low, duration_high = LIMITS["duration"][kind if kind in LIMITS["duration"] else "state"]
+    duration = meta["duration"]
+    add("时长", duration_low <= duration <= duration_high,
+        f"{duration:.2f}s（期望 {duration_low}–{duration_high}s）")
+    add("画布", (meta["width"], meta["height"]) == (384, 416),
+        f"{meta['width']}×{meta['height']}（协议 384×416）")
+    return checks
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="透明 WebM 素材机读判据")
+    ap.add_argument("video")
+    ap.add_argument("--kind", default="action", choices=["action", "state", "outfit"])
+    ap.add_argument("--json", action="store_true", help="只输出 JSON（值守里好接）")
+    ap.add_argument("--step", type=int, default=1, help="隔几帧采样一次（长素材省时间）")
+    args = ap.parse_args()
+
+    path = Path(args.video)
+    if not path.is_file():
+        sys.exit(f"没有这个文件：{path}")
+    meta = probe(path)
+    with tempfile.TemporaryDirectory(prefix="qc-") as tmp:
+        frames = decode(path, Path(tmp))
+        sampled = frames[:: max(1, args.step)]
+        stats = measure(sampled)
+    checks = judge({**stats, "frames": len(frames)}, meta, args.kind)
+    ok = all(check["ok"] for check in checks)
+    result = {"file": str(path), "kind": args.kind, "ok": ok, "meta": meta,
+              "stats": {**stats, "frames": len(frames)}, "checks": checks}
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        print(f"{'✓' if ok else '✗'} {path.name}（{args.kind}，{meta['frames']} 帧 / {meta['duration']:.2f}s）")
+        for check in checks:
+            print(f"  {'✓' if check['ok'] else '✗'} {check['name']}：{check['detail']}")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

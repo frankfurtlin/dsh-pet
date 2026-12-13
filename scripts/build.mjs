@@ -47,6 +47,7 @@ const SOURCES = [
   'sound.js',
   'actions.js',
   'state.js',
+  'feel.js',
   'overlay.js',
   'settings.js',
   'main.js',

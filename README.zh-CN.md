@@ -24,6 +24,7 @@ dsh-pet 是 DSH Web 界面的桌宠插件：右下角常驻一只位图水豚噜
 - **活动流与提醒**：工具级状态气泡、审批时闪标签页标题、回合汇报、上下文 70% / 88% 预警。
 - **养与记**：亲密度分级、任务与专注计数、连续天数、每日日记落盘 `~/.dsh/pet-diary/`。
 - **装扮与交互**：9 件 SVG 装扮、四档大小、拖拽落位与贴边吸附、16 向注视、右键动作点播。
+- **手感层**：按下去会压扁、松手回弹、拖拽时整只随速度倾斜、甩出去带惯性并在撞到屏幕边缘时反弹压扁；标签页切后台自动暂停视频，Safari 上自动退回图集（不播透明视频）。
 - **请宠物说话**：host 注册 `pet_say` 工具，agent 可主动让它说一句话。
 - **自备形象**：静态图 / 动图流水线，或导入 Codex 协议图集。
 - **中英双语、移动端可关**。
@@ -53,7 +54,7 @@ DSH（DeepSeek Harness）Web 界面的桌宠插件：一只住在右下角、会
 
 | id | 形象 | 类型 | 说明 |
 | --- | --- | --- | --- |
-| `lulu` | 噜噜 | 位图 | 8×11 协议图集（`assets/lulu.webp`，原 pilot 图集）：第 0 行 idle 是图生视频抽帧的「原生呼吸」帧，闲时实际由 3.75s 循环的透明 idle 视频接管；12 个专属动作全部是透明 WebM，见「原生动作」；16 向注视帧、9 组状态动作、装扮/道具层照常工作 |
+| `lulu` | 噜噜 | 位图 | **8×9 协议图集**（`assets/lulu.webp`，2026-12-13 起由 `scripts/webm-to-atlas.py` 从 6 条透明状态视频抽帧拼成，和运行时那套 3D 视频是同一只）：9 组状态动作、装扮/道具层照常工作；没有注视帧（见「跟着你看」）；12 个专属动作仍是透明 WebM，见「原生动作」 |
 
 **历史**：2026-11-05 ~ 11-13 期间曾同时有两只内置形象（试验版 `pilot` 默认 + 经典 `lulu`），11-13 按用户要求合并成一只——保留 `pilot` 的图集与 idle 视频（素材原样改名为 `assets/lulu.webp`），删掉上游原版图集；老 localStorage 里的 `pilot` 由一次性迁移归到 `lulu`（标记 `dsh-pet:migrate:v2-single-lulu`，只迁一次，之后用户自己写入的值不再被覆盖）。
 
@@ -61,9 +62,9 @@ DSH（DeepSeek Harness）Web 界面的桌宠插件：一只住在右下角、会
 
 `size` 四档（小 76 / 中 104 / 大 136 / 超大 200）。
 
-**跟着你看**：闲着的时候宠物会盯着鼠标 —— 切图集第 9–10 行的 16 张注视帧（每 22.5° 一张）。指针进宠物 28px 内或静止 2.2 秒就收回，免得一直瞪着。
+**跟着你看**（2026-12-13 起内置噜噜不再跟）：原来切图集第 9–10 行的 16 张注视帧（每 22.5° 一张）盯鼠标。图集换成从 3D 视频抽帧之后没有可控眼球，`lulu` 只保留 9 行、不挂 `gaze`；注视逻辑本身还在，用户自备的 11 行图集照旧生效。
 
-位图角色「噜噜」的图集来自公开仓库 [czy666chen/lulu](https://github.com/czy666chen/lulu)（MIT）与 [srwang0506/HatchPet-CapybaraLulu](https://github.com/srwang0506/HatchPet-CapybaraLulu)（Apache-2.0，含全部源帧）：1536×2288、8 列 × 11 行、单格 **192×208**、RGBA。本地副本在 `~/.dsh/codex-pet/pets/lulu-capybara-3/spritesheet.png`；现在**按原分辨率**压成 `assets/lulu.webp`（442 KB，WebP q82，alpha 保留），单格原生就是 192×208，200 px 档只需 0.96 倍缩，属于「原像素直出」，不再有降采样发虚。**2026-11-05 起素材走 host 直供**：`lib/assets.mjs` 只放行 `[a-z0-9][a-z0-9-]{0,63}.(webp|png|webm)` 白名单名、校验体积（≤768 KB）、回 `ETag` + `Cache-Control: no-cache`（`If-None-Match` 命中 304），路径穿越一律 400；构建只把 URL 拼进 `client.js`（213 KB），刷新页面就是最新素材。**代价是 host 半改动必须重启 DSH 才生效**（没有 HMR，插件也在 `apply()` 时才注册路由），加素材类型/换路由后记得重启。
+位图角色「噜噜」的图集**2026-12-13 起是本项目自己生成的**：`scripts/webm-to-atlas.py` 把 `assets/state-*.webm` / `anim-*.webm` 抽帧、按 192×208 单格拼成 1536×1872、8 列 × 9 行、RGBA（q90、430 KB）。此前用的是上游 [HatchPet-CapybaraLulu](https://github.com/srwang0506/HatchPet-CapybaraLulu)（Apache-2.0）的 1536×2288 / 8×11 2D 大眼版 —— 和运行时那套 3D 视频不是同一只，设置页预览、拖拽、视频没接上时会闪出一只画风突兀的大眼噜噜，现已整张换掉（旧图集备份在 `~/backups/dsh-pet-atlas-20261213/`）。单格原生 192×208 正好是 200px 档要的清晰度，不需要缩放。**2026-11-05 起素材走 host 直供**：`lib/assets.mjs` 只放行 `[a-z0-9][a-z0-9-]{0,63}.(webp|png|webm)` 白名单名、校验体积（≤768 KB）、回 `ETag` + `Cache-Control: no-cache`（`If-None-Match` 命中 304），路径穿越一律 400；构建只把 URL 拼进 `client.js`（213 KB），刷新页面就是最新素材。**代价是 host 半改动必须重启 DSH 才生效**（没有 HMR，插件也在 `apply()` 时才注册路由），加素材类型/换路由后记得重启。
 
 **状态**（数据源：浏览器侧 `ctx.uiSession.sessionStatus` + host 侧 `/pet/activity` 活动流；仲裁规则见下）：
 
@@ -281,6 +282,24 @@ python3 scripts/cut-state-loop.py --src assets/anim-cheer.webm --frames 17:44 --
 1. **必须显式 `-c:v libvpx-vp9` 解码**。ffmpeg 默认的 VP9 解码器会丢掉 AlphaMode 那一层透明，重新编码出来的视频在浏览器里就是一块绿底方块；脚本里已经写死，手敲 ffmpeg 时别漏。
 2. **`play()` 被 `AbortError` 拒绝不等于素材坏了**。换状态要换源，换源会打断上一次 `play()`，浏览器给的是 `AbortError: interrupted by a new load request`。老代码把所有 reject 都记进「素材损坏」，于是 idle 被 state-hop 顶掉一次之后，这条视频在这一页就再也放不出来了（表现正是「切到 thinking 又变回静态图集」）。现在只把 `onerror`（真实解码/网络错误）算损坏，`AbortError` / `NotAllowedError` 直接忽略。
 
+### 手感层（视频之外的即时反馈，2026-12-08）
+
+视频能做的只有「整只换姿势」，所以以前按下去、拖起来、甩出去都没有任何反馈——看着像在播片。官方 `dsh-pet`（7k star 那只）也是同一套：视频照播，另外在 `<video>` 外层用 rAF 写 transform 做 Q 弹和甩抛。这里补的是同一条路子，但只写两个**独立 transform 属性**：
+
+```css
+/* figure 上：与尺寸缩放、拖拽 1.06 放大叠加，不覆盖 transform 简写 */
+scale: var(--pet-sx) var(--pet-sy);
+rotate: var(--pet-tilt);
+```
+
+`client-src/feel.js` 负责三件事：
+
+- **挤压**：按下 7%、点击 14%、落地按撞击速度 5%–26%（`landSpeed 2600` 封顶），一条 `sin(πt)` 脉冲，脚底不离开基线（`transform-origin: 50% 100%`）；
+- **倾斜**：横向速度 → ±8°，指数趋近，松手回正；
+- **甩抛**：取最近 160ms 的指针采样估初速；**松手前停住超过 60ms 就判定为「放下」而不是「甩」**（这条很重要，否则"拖到位放好"会被惯性带走）。飞行按指数摩擦 4.5/s、撞边保留 38% 速度反弹，停下那一刻落盘。
+
+关动效 / `prefers-reduced-motion` 时三条全部不生效（JS 不开 rAF + CSS 双保险）；标签页 `visibilitychange` 到 hidden 时暂停所有 `<video>` 并取消在飞的甩抛，回前台再按当前状态恢复。Safari/WebKit 会丢 webm 的 alpha（播出来是黑底），`petFeelVideoAlphaSafe()` 按 UA 判定后直接不播状态/动作视频、退回图集，root 上会留 `data-video-alpha="unsafe"` 方便排查。
+
 **idle 循环段重切（2026-11-30）**：原来取第 5–64 帧，转出来首尾帧差 **8.94**，每 3.75 秒呼吸循环会「弹」一下；扫完源视频 81 帧所有窗口后改取第 3–62 帧，同一指标降到 **1.30**：
 
 ```bash
@@ -439,6 +458,8 @@ images/lulu-idle-src/  常驻 idle 视频的源头素材（idle3.mp4 → assets/
 
 ## 验收记录
 
+2026-12-08（手感层 + 省电 + Safari 兜底）：补上视频之下的即时反馈——`client-src/feel.js` 用独立 `scale`/`rotate` 属性做按压/回弹/拖拽倾斜/甩抛，甩抛取 160ms 指针采样估速（松手前停 >60ms 视为放置），指数摩擦 + 38% 撞边反弹 + 落点落盘；`visibilitychange` 到 hidden 时暂停所有视频并取消在飞的甩抛；`petFeelVideoAlphaSafe()` 在 macOS/iOS WebKit 上关掉透明视频退回图集。新增单测 5 条（挤压曲线首尾归零 / 倾斜限幅 / 甩抛取舍 / 飞行积分不出界 / UA 判定），`npm test` **49/49**；`npm run verify` 双视口 **155/155**，追加的 3 条真实手势断言分别是「拖拽时整只倾斜（实测 -7.54°）」「甩出去后仍在滑行（实测 251px）」「切后台暂停、回前台恢复」；原有拖动用例改成「松手前停 140ms」以区分放置与甩抛。
+
 2026-11-30（状态视频：任何状态都在动）：用户要求「噜噜任何时候都要有活感、最好是视频、能按系统状态切动作」。改法是把常驻状态从图集换成状态视频表 `PET_STATE_VIDEOS`（六个状态全覆盖，alert=蹦跳、celebrate=拍手、其余复用 idle 循环并按状态调速度），`overlay.js` 的 `syncIdleVideo` 相应改成 `syncStateVideo`，层名 `.dsh-pet-idle` → `.dsh-pet-state`、`data-idle-video` → `data-state-video`。素材用 `scripts/cut-state-loop.py` 从已有的 hop / cheer 动作视频里切出首尾相接的循环段（首尾差 1.35 / 2.02）。idle 循环段顺带重切（首尾差 8.94 → 1.30）。过程中挖出一个真 bug：换源时 `play()` 的 `AbortError` 被当成「素材损坏」，导致 idle 被别的状态顶掉一次后就永久拉黑、退回静态图集（实测 thinking 状态 `data-state-video=false`、`<video>` 停在 0.86s 不动）；修法是只认 `onerror`，忽略 `AbortError` / `NotAllowedError`。门禁：`npm test` **44/44**、`npm run verify` **154/154**。
 
 2026-11-13（合并成一只形象 + 代码/文档整理）：按用户要求删掉「噜噜（经典）」，`PET_CHARACTERS` 只剩一条 `lulu`（图集用原 pilot 的 `assets/lulu.webp`，原 `lulu-idle-v2.webp` 改名过来，上游原版图集与 `clip-hop.webp` 草稿一并删除）。素材表从「每个形象一套」合并成扁平结构：`PET_ACTION_VIDEOS` / `PET_ACTION_CLIPS` 直接按 actionId 查，`petIdleVideo()` 只给已登记的位图形象返回 idle 视频（新增 `petRegisteredSprite()` 严格判定，未知 id 不再凭空拿到素材），删掉 `petHasClips` / `petHasVideos` / `PET_IDLE_VIDEOS` 等死代码。老 localStorage 迁移换成 `dsh-pet:migrate:v2-single-lulu`（历史 `pilot` → `lulu`，只迁一次）。文件头与动作相关注释按现状重写。门禁：`npm test` **44/44**、`npm run verify` **154/154**（截图 `pet-cheer.png`；「来回切形象」回归在单形象下改成「连续应用设置不会叠出第二套本体层」）。
@@ -469,13 +490,15 @@ python3 scripts/video-to-webm.py --video /tmp/maxtube/out/cheer.mp4 --action che
 
 - 自备的静态图 / 动图都是**本机自用**素材：静态只有呼吸+倾斜+阴影，动图只有一条循环（无法分状态）。
 
-- **用户自定义图片形象**：已支持（`scripts/import-lulu.py` + `kind: 'image'` 分支，见「自备形象」）；静态画只有呼吸/倾斜跟随，没有逐帧动作；内置位图形象已经有通用分支：在 `client-src/characters.js` 的 `PET_CHARACTERS` 里加一项 `{ kind: 'sprite', sprite: { url: '__DSH_PET_ASSET_<NAME>__', frameW, frameH, cols, rows, actions, states } }`，把图集放到 `assets/<name>.webp`，构建会替换成 `/pet/assets/<name>.webp` 并校验体积。位图噜噜已经接了第 9–10 行的 16 向注视帧；以后再收位图形象若要注视，加 `sprite.gaze = { rows: [9, 10], count: 16, originDeg: -90, stepDeg: 22.5, deadZonePx: 28 }` 即可。
+- **用户自定义图片形象**：已支持（`scripts/import-lulu.py` + `kind: 'image'` 分支，见「自备形象」）；静态画只有呼吸/倾斜跟随，没有逐帧动作；内置位图形象已经有通用分支：在 `client-src/characters.js` 的 `PET_CHARACTERS` 里加一项 `{ kind: 'sprite', sprite: { url: '__DSH_PET_ASSET_<NAME>__', frameW, frameH, cols, rows, actions, states } }`，把图集放到 `assets/<name>.webp`，构建会替换成 `/pet/assets/<name>.webp` 并校验体积。内置噜噜现在是 9 行图集、不挂注视；再有 11 行图集要注视，加 `sprite.gaze = { rows: [9, 10], count: 16, originDeg: -90, stepDeg: 22.5, deadZonePx: 28 }` 即可（`petSpritePack(url, { rows: 11, gaze: true })` 会自动带上）。
 - 动作主体仍是**程序化表演**（CSS 关键帧 + DOM 粒子），12 个动作另外接了一条原生透明 WebM（`assets/anim-*.webm`，宿主 `/pet/assets` 直供，bundle 里只留 URL）；播不了时按「视频 → 胶片条 → SVG 表演」三级回退。所以动作数比 `dsh-whale-pet` 的 95 个少，也因此没有素材体积和授权问题。加新动作视频：`scripts/video-to-webm.py` 转好放进 `assets/`，在 `client-src/characters.js` 的 `PET_ACTION_VIDEOS` 登记 `{ url, seconds }`，`npm run build` 会校验体积并替换成 URL（host 路由只认白名单名，改路由本身要重启 DSH）。想加动作：在 `client-src/actions.js` 的 `PET_ACTIONS` 里加一项 + 在 `styles/pet.css` 写对应 `@keyframes dsh-pet-act-<effect>` 与 `[data-act='<effect>']` 规则，单测会检查两者是否都写了。
 - **生成素材的一致性还不够**：图生视频会轻微改比例（头偏大）、抹掉小细节（南瓜帽的柄变平顶），`hop` 的片段甚至整段出画，所以只接了鼓掌一个动作。要全面替换成「专属动作」，得先解决生成侧的镜头/比例锁定（或改用逐帧重绘、把动作重定向到原图集比例），并且需要重新拿到视频生成额度 —— 剩下 10 个动作提交时全部返回 `HTTP 402 Payment Required`。
 - `assets/clip-hop.webp` 曾是**被拒的草稿**（头/脚出画、全程头肩特写，实际页面效果见 `docs/verification/pet/pet-hop-rejected-page.png`），2026-11-13 整理时已从仓库删除；hop 现在走透明视频。`images/lulu-generated/` 下的 `scenes/` 与 `i2i/`（换背景/换场景实验）也没有接入任何代码路径。
 - 宠物只有一套「行为人格」，没有多套语音/性格包。
 - 没有余额/用量展示（按需求只要纯宠物功能，不做钱包）。
 - 音效是合成音，不是打包的音频文件；想要更丰富需要引入素材与授权。
+- **没有参数化表情**：眨眼、眼神跟随、口型都做不出来，视频是烘焙好的整帧；换成视频后 16 向注视帧已经让位（只有关掉动效或自定义图集角色还会用）。想要这些能力只有 Live2D / 图集那两条路。
+- **透明视频依赖 VP9-alpha**：macOS/iOS 的 WebKit 能解码但会丢 alpha（黑底），插件在 Safari 上自动退回扁平图集，观感会差一档。
 - 无头 Chromium 缺中文字体，截图里的中文会显示成方框（气泡文案本身是正确的中文，只是渲染字体缺失）。
 
 ## 提交约定
