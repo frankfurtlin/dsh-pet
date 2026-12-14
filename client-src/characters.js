@@ -657,6 +657,11 @@ const PET_OUTFIT_STATE_VIDEOS = {
     // 「亮度/饱和度全程不变，不要变暗、熄灯、暗角、滤镜」后第二版角点全程 (5,229,14) 稳定。
     // 打瞌睡会低头伏身，定格高度 376px（比基准小 5%），属预期。
     sleep: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_SLEEP__', seconds: 5.02 },
+    // 2026-12-14 即梦 Seedance 1.0 Fast（960² 源、60fps；角点全程 (10,223,14)→(2,233,12)，
+    // 没有再渗出/变暗）。源片前 0.4s 有推进式变焦（角色 305→382px），循环会闪一下，
+    // 所以 --start 26 切掉，剩 275 帧 = 4.58s，首尾差 11.3（与 idle 的 8.9 同档）。
+    // 抬爪「招呼」定格高度 396px，透明 54%。
+    alert: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_ALERT__', seconds: 4.58 },
   },
 }
 

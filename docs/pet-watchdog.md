@@ -71,6 +71,18 @@ for t in 0 1 2 3 4.5; do ffmpeg -v error -y -ss $t -i src.mp4 -frames:v 1 -vf sc
 
 （或者直接看 `asset-qc.py` 之前的这一步，别等到转码才发现背景变色。）
 
+**2026-12-14 补第三类（alert 首版）**：绿幕和亮度都稳住了，但源片**开头 0.4s 有一段推进变焦**
+（角色高度 305 → 382px，之后才稳定）。装扮状态视频是 `loop` 播放的，这一段会让宠物每 5 秒
+「缩一下再涨回来」闪一次。判据是转码后逐帧量角色高度，头尾不齐就切：
+
+```bash
+python3 scripts/video-to-webm.py … --start 26   # 275 帧 = 4.58s，首尾差 35.7 → 11.3
+python3 scripts/cut-state-loop.py --src assets/outfit-<装扮>-<状态>.webm --scan  # 只用来比首尾差
+```
+
+参考线：已验收装扮循环的首尾差是 1.2–8.9（idle 8.9、sleep 5.2），超过 15 基本就是「有跳变」。
+切完时长掉到 3.5s 以下会过不了 QC 时长判据，这时宁可重出也不要硬切。
+
 ## 3. 转码
 
 ```bash
