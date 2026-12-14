@@ -29,7 +29,12 @@
 | 4 | scarf | alert | **done (2026-12-14)** |
 | 5 | scarf | celebrate | **done (2026-12-14)** |
 | 6 | scarf | focus | **done (2026-12-14)** |
-| 7–12 | beret | idle…focus | todo |
+| 7 | beret | idle | **done (2026-12-15)**；即梦 Seedream 5.5 出贝雷帽首帧(4分) + Seedance 1.0 Fast 960²/60fps 5.02s(10分)；QC 393px/56%/0.566；无变焦 |
+| 8 | beret | thinking | todo |
+| 9 | beret | sleep | todo |
+| 10 | beret | alert | todo |
+| 11 | beret | celebrate | todo |
+| 12 | beret | focus | todo |
 | 13–18 | glasses | idle…focus | todo |
 | 19–24 | headphones | idle…focus | todo |
 | 25–30 | flower | idle…focus | todo |
@@ -40,7 +45,7 @@
 
 ## 每件装扮的三步流程
 
-**第 1 步：生成「戴着它」的绿幕首帧**（即梦图片生成 / Seedream，约 1 积分）
+**第 1 步：生成「戴着它」的绿幕首帧**（即梦图片生成 / Seedream 5.5，实测 **4 积分/张**；12-15 记）
 
 用 `images/state-src/ref-768.jpg` 做参考图，提示词：
 

@@ -178,6 +178,35 @@ def rewrite_cell(line: str, status_cell: str, new_value: str) -> str:
     return "|".join(parts)
 
 
+def split_group_row(raw: str, target_state: str, value: str, note: str) -> list[str] | None:
+    """把「一件装扮压成一行区间」的队列表行拆成逐状态的行。
+
+    文档里 `| 7–12 | beret | idle…focus | todo |` 六条共用一格状态，直接改状态格
+    会把六条一起标掉（2026-12-15 实测：标 beret:idle 后剩余条数凭空少 5）。
+    这里只把目标状态写成新值，其余状态保留原来的状态文本。不是区间行返回 None。
+    """
+    parts = raw.split("|")
+    if len(parts) < 6:
+        return None
+    match = re.fullmatch(r"(\d+)\s*[–-]\s*(\d+)", clean(parts[1]))
+    if not match:
+        return None
+    start, end = int(match.group(1)), int(match.group(2))
+    outfit, state_text, status_text = clean(parts[2]), clean(parts[3]), clean(parts[4])
+    count = end - start + 1
+    states = [state_text] * count if re.fullmatch(r"[a-z]+", state_text) else STATES_ORDER[:count]
+    rows = []
+    for offset, one in enumerate(states):
+        if one == target_state:
+            cell = f"**{value}**" if not value.startswith("**") else value
+            if note:
+                cell = f"{cell}；{note}"
+        else:
+            cell = status_text or "todo"
+        rows.append(f"| {start + offset} | {outfit} | {one} | {cell} |")
+    return rows
+
+
 def cmd_mark(root: Path, item_id: str, status: str, note: str) -> int:
     items = load(root)
     target = next((item for item in items if item["id"] == item_id), None)
@@ -190,12 +219,23 @@ def cmd_mark(root: Path, item_id: str, status: str, note: str) -> int:
     if status == "done":
         import datetime
         value = f"done ({datetime.date.today().isoformat()})"
+    if target["kind"] == "outfit":
+        grouped = split_group_row(raw.rstrip("\n"), target["state"], value, note)
+        if grouped is not None:
+            lines[target["line"] - 1 : target["line"]] = [row + "\n" for row in grouped]
+            path.write_text("".join(lines), encoding="utf-8")
+            print(f"✓ {item_id} → {value}（{target['source']}:{target['line']}，区间行已拆成 {len(grouped)} 行）")
+            return 0
     new_line = rewrite_cell(raw.rstrip("\n"), target["status_cell"], value)
     if note:
         # 备注追加到该行最后一格（列数够才写，避免破坏表结构）
         cells = new_line.split("|")
         if len(cells) >= 7:
             cells[-2] = cells[-2].rstrip() + f"；{note} "
+            new_line = "|".join(cells)
+        elif target["kind"] == "outfit":
+            # 装扮表只有四列，没有独立的备注列：把备注挂进状态格
+            cells[4] = cells[4].rstrip() + f"；{note} "
             new_line = "|".join(cells)
     lines[target["line"] - 1] = new_line + ("\n" if raw.endswith("\n") else "")
     path.write_text("".join(lines), encoding="utf-8")

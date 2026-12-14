@@ -669,6 +669,14 @@ const PET_OUTFIT_STATE_VIDEOS = {
     // **没有勾**「去除AI生成水印」。首尾差 1.88，循环最干净的一条。
     focus: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_FOCUS__', seconds: 5.17 },
   },
+  // 2026-12-15 第二件装扮（贝雷帽）开工。首帧 = 即梦 Seedream 5.5 图片模型现出的
+  // 「戴深蓝贝雷帽」绿幕图（4 积分），再拿它当 Seedance 1.0 Fast 的首帧。
+  beret: {
+    // 即梦 Seedance 1.0 Fast（960²/60fps，5.02s）。源片角色高度 73–75/120 全程不漂，
+    // 角点 G 223–230 稳；左上「AI生成」+ 右下「即梦AI」两处水印用 --mask 挖掉。
+    // idle 只动呼吸和眨眼，平均绝对差 0.566（阈值 0.3），首尾差 7.86（与围巾 idle 8.9 同档）。
+    idle: { url: '__DSH_PET_ASSET_OUTFIT_BERET_IDLE__', seconds: 5.02 },
+  },
 }
 
 function petStateVideo(characterId, state) {

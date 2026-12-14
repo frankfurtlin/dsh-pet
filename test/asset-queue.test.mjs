@@ -1,0 +1,90 @@
+/**
+ * asset-queue.py 的回归测试：队列表里「一件装扮压成一行区间」时，
+ * mark 必须只标记那一条，并把区间行拆成逐状态的行。
+ *
+ * 2026-12-15 实测踩到：`| 7–12 | beret | idle…focus | todo |` 六条共用一格状态，
+ * 标记 beret:idle 会把整行（六条）一起打成 done，剩余条数凭空少 5 条。
+ */
+
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const REPO = join(HERE, '..')
+
+const OUTFIT_DOC = `# 装扮素材队列
+
+| # | 装扮 | 状态 | status |
+|---|---|---|---|
+| 1 | scarf | idle | **done (2026-12-13)** |
+| 2 | scarf | thinking | todo |
+| 7–12 | beret | idle…focus | todo |
+`
+
+const STATE_DOC = `# 状态视频进度
+
+## 状态素材
+
+| 优先级 | 状态 | 素材 | 来源 | status | 备注 |
+|---|---|---|---|---|---|
+| 1 | \`idle\` | \`assets/state-idle.webm\` | 即梦 | done | — |
+`
+
+function makeRepo() {
+  const root = mkdtempSync(join(tmpdir(), 'dsh-pet-queue-'))
+  writeFileSync(join(root, 'package.json'), '{"name":"tmp"}\n')
+  mkdirSync(join(root, 'docs'))
+  mkdirSync(join(root, 'scripts'))
+  writeFileSync(join(root, 'docs/outfit-video-queue.md'), OUTFIT_DOC)
+  writeFileSync(join(root, 'docs/state-video-progress.md'), STATE_DOC)
+  cpSync(join(REPO, 'scripts/asset-queue.py'), join(root, 'scripts/asset-queue.py'))
+  return root
+}
+
+function run(root, args) {
+  return execFileSync('python3', [join(root, 'scripts/asset-queue.py'), ...args], { encoding: 'utf8' })
+}
+
+test('mark 区间行里的第一条：只拆出逐状态行，其余状态仍是 todo', () => {
+  const root = makeRepo()
+  try {
+    run(root, ['mark', 'outfit:beret:idle', '--status', 'done', '--note', 'test-note'])
+    const text = readFileSync(join(root, 'docs/outfit-video-queue.md'), 'utf8')
+    assert.ok(!text.includes('7–12'), '区间行应被拆掉')
+    const rows = text.split('\n').filter((line) => line.startsWith('| 7 ') || /^\| (8|9|10|11|12) /.test(line))
+    assert.equal(rows.length, 6, '应拆成 6 行')
+    assert.match(rows[0], /\*\*done/, '第 7 行是 done')
+    assert.match(rows[0], /test-note/, '备注写进状态格')
+    for (const row of rows.slice(1)) {
+      assert.match(row, /todo/, '其余 5 个状态仍是 todo')
+      assert.ok(!row.includes('done'), '不能把别的状态也标成 done')
+    }
+    const next = JSON.parse(run(root, ['next', '--json']))
+    assert.equal(next.id, 'outfit:scarf:thinking', '优先级更靠前的 scarf:thinking 仍是下一条')
+    assert.equal(next.remaining, 6, '剩 1 条 scarf thinking + 5 条 beret 未做')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('mark 区间行最后一条：前面的是 todo，只有目标行是 done', () => {
+  const root = makeRepo()
+  try {
+    run(root, ['mark', 'outfit:beret:focus', '--status', 'done'])
+    const text = readFileSync(join(root, 'docs/outfit-video-queue.md'), 'utf8')
+    const rows = text.split('\n').filter((line) => /^\| (8|9|10|11|12) /.test(line))
+    assert.equal(rows.length, 5, '区间拆出 8..12 五行（7 不在拆分范围内时按原区间起止）')
+    // 显式拆整段：idle 仍按原状态 todo，只有 focus 是 done
+    const all = text.split('\n').filter((line) => /^\| (7|8|9|10|11|12) /.test(line))
+    assert.equal(all.length, 6)
+    assert.match(all[5], /done/)
+    for (const row of all.slice(0, 5)) assert.match(row, /todo/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
