@@ -662,6 +662,12 @@ const PET_OUTFIT_STATE_VIDEOS = {
     // 所以 --start 26 切掉，剩 275 帧 = 4.58s，首尾差 11.3（与 idle 的 8.9 同档）。
     // 抬爪「招呼」定格高度 396px，透明 54%。
     alert: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_ALERT__', seconds: 4.58 },
+    // 2026-12-14 海螺 AI（MiniMax H3 / 768² / 24fps / 5.17s，35 贝壳一条）：
+    // 源片角点 (0,228,7)→(0,226,9) 全程稳；提示词里写了「不许推近也不许拉远」，
+    // 角色高度 93–95px 全程不漂（没有 alert 那条的推进变焦）。底部品牌条
+    // (328,684,400,46) 与右下「AI生成」(598,608,122,40) 两处都用 --mask 挖掉，
+    // **没有勾**「去除AI生成水印」。首尾差 1.88，循环最干净的一条。
+    focus: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_FOCUS__', seconds: 5.17 },
   },
 }
 
