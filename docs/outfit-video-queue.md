@@ -32,7 +32,7 @@
 | 7 | beret | idle | **done (2026-12-15)**；即梦 Seedream 5.5 出贝雷帽首帧(4分) + Seedance 1.0 Fast 960²/60fps 5.02s(10分)；QC 393px/56%/0.566；无变焦 |
 | 8 | beret | thinking | **done (2026-12-15)**；即梦 Seedance 1.0 Fast 960²/60fps，--start 30 切掉前 0.5s（首尾差 14.98→11.3），271 帧 4.52s；QC 393px/57%/0.631 |
 | 9 | beret | sleep | **done (2026-12-15)**；即梦 Seedance 1.0 Fast，960²/60fps，5.02s，396px；QC 392px/55%/0.609；首尾差 8.60，无变焦 |
-| 10 | beret | alert | todo |
+| 10 | beret | alert | **done (2026-12-16)**；2026-12-16 即梦 Seedance 1.0 Fast 960²/60fps；--start 45 --frames 240 取 4.00s（源片首尾差 12.18→7.01）；QC 394px/56%/1.046；即梦余 30 |
 | 11 | beret | celebrate | todo |
 | 12 | beret | focus | todo |
 | 13–18 | glasses | idle…focus | todo |

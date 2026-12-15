@@ -700,6 +700,11 @@ const PET_OUTFIT_STATE_VIDEOS = {
     // 全程不变 + 不许推近拉远」，角点 (48,199,30)±3 稳、角色高度 111/120 全程一致（无变焦）；
     // 平均绝对差 0.609，透明 55%，角色高 379–398px（中位 392），首尾差 8.60。
     sleep: { url: '/pet/assets/outfit-beret-sleep.webm', seconds: 5.02 },
+    // 2026-12-16 即梦 Seedance 1.0 Fast（960²/60fps，5.02s 源）。角点 G 214–234 全程稳
+    // （无渗出/变暗），角色高度 598–613/960 全程不漂（无变焦）；开头 0.75s 是抬头入戏，
+    // 源片首尾差 12.18，--start 45 --frames 240 取 4.00s 后白底首尾差 7.01；
+    // 平均绝对差 1.046，透明 56%，角色高 392–396px（中位 394）。
+    alert: { url: '/pet/assets/outfit-beret-alert.webm', seconds: 4.0 },
   },
 }
 
