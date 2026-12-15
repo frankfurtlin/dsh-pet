@@ -676,6 +676,10 @@ const PET_OUTFIT_STATE_VIDEOS = {
     // 角点 G 223–230 稳；左上「AI生成」+ 右下「即梦AI」两处水印用 --mask 挖掉。
     // idle 只动呼吸和眨眼，平均绝对差 0.566（阈值 0.3），首尾差 7.86（与围巾 idle 8.9 同档）。
     idle: { url: '__DSH_PET_ASSET_OUTFIT_BERET_IDLE__', seconds: 5.02 },
+    // 2026-12-15 即梦 Seedance 1.0 Fast（960²/60fps，5.02s 源）。低头思考时前爪慢慢合到
+    // 胸前，源片首尾姿态差 14.98（近「有跳变」线），--start 30 切掉前 0.5s 后首尾差 11.3、
+    // 剩 271 帧 = 4.52s；角点 G 222–231 稳，角色高度 72–75/120 不漂，平均绝对差 0.631。
+    thinking: { url: '__DSH_PET_ASSET_OUTFIT_BERET_THINKING__', seconds: 4.52 },
   },
 }
 

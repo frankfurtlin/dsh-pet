@@ -30,7 +30,7 @@
 | 5 | scarf | celebrate | **done (2026-12-14)** |
 | 6 | scarf | focus | **done (2026-12-14)** |
 | 7 | beret | idle | **done (2026-12-15)**；即梦 Seedream 5.5 出贝雷帽首帧(4分) + Seedance 1.0 Fast 960²/60fps 5.02s(10分)；QC 393px/56%/0.566；无变焦 |
-| 8 | beret | thinking | todo |
+| 8 | beret | thinking | **done (2026-12-15)**；即梦 Seedance 1.0 Fast 960²/60fps，--start 30 切掉前 0.5s（首尾差 14.98→11.3），271 帧 4.52s；QC 393px/57%/0.631 |
 | 9 | beret | sleep | todo |
 | 10 | beret | alert | todo |
 | 11 | beret | celebrate | todo |
