@@ -680,6 +680,10 @@ const PET_OUTFIT_STATE_VIDEOS = {
     // 胸前，源片首尾姿态差 14.98（近「有跳变」线），--start 30 切掉前 0.5s 后首尾差 11.3、
     // 剩 271 帧 = 4.52s；角点 G 222–231 稳，角色高度 72–75/120 不漂，平均绝对差 0.631。
     thinking: { url: '__DSH_PET_ASSET_OUTFIT_BERET_THINKING__', seconds: 4.52 },
+    // 2026-12-15 即梦 Seedance 1.0 Fast（960²/60fps，5.02s）。提示词写死「纯绿+亮度饱和度
+    // 全程不变 + 不许推近拉远」，角点 (48,199,30)±3 稳、角色高度 111/120 全程一致（无变焦）；
+    // 平均绝对差 0.609，透明 55%，角色高 379–398px（中位 392），首尾差 8.60。
+    sleep: { url: '__DSH_PET_ASSET_OUTFIT_BERET_SLEEP__', seconds: 5.02 },
   },
 }
 
