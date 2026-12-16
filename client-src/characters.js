@@ -694,6 +694,10 @@ const PET_OUTFIT_STATE_VIDEOS = {
     // 平均绝对差 4.141（蹦跳动作幅度大），透明 59%，角色高 367–398px（中位 386）。
     // 末帧是张嘴笑、首帧闭嘴站姿，循环接缝 11.96（与 thinking 11.19 同档，低于 15 跳变线）。
     celebrate: { url: '__DSH_PET_ASSET_OUTFIT_BERET_CELEBRATE__', seconds: 5.02 },
+    // 2026-12-16 即梦 Seedance 1.0 Fast（960²/60fps，5.02s 源）。角点全程 G 224–237 稳
+    // （t=0 略低 (48,198,32)，1s 起稳定 (67,200,26)±3，无渗出/变暗），角色高度 592–598/960
+    // 全程不漂（无变焦）；首尾差 6.04，平均绝对差 0.613，透明 55%，角色高 393–398px（中位 396）。
+    focus: { url: '__DSH_PET_ASSET_OUTFIT_BERET_FOCUS__', seconds: 5.02 },
   },
 }
 
