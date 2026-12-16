@@ -715,6 +715,14 @@ const PET_OUTFIT_STATE_VIDEOS = {
     // 全程不漂（无变焦）；首尾差 6.04，平均绝对差 0.613，透明 55%，角色高 393–398px（中位 396）。
     focus: { url: '/pet/assets/outfit-beret-focus.webm', seconds: 5.02 },
   },
+  // 2026-12-17 第三件装扮（圆框眼镜）开工：首帧用即梦 Seedream 5.5 参考 ref-768 现出
+  // （4 积分），再拿它当 Seedance 1.0 Fast 的首帧。源片 960²/60fps/5.02s，角点全程
+  // R 16–23 / G 218–226 / B 26–35 稳（无渗出/变暗），角色高度 565–569/960 不漂（无变焦）；
+  // 左上「AI生成」+ 右下「即梦AI」两处水印用 --mask 挖掉。平均绝对差 1.198，透明 54%，
+  // 角色高 393–400px（中位 395），白底首尾差 4.143。
+  glasses: {
+    idle: { url: '/pet/assets/outfit-glasses-idle.webm', seconds: 5.02 },
+  },
 }
 
 function petStateVideo(characterId, state) {

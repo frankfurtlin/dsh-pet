@@ -102,6 +102,10 @@ python3 scripts/video-to-webm.py --video /tmp/xxx.mp4 --action <name> \
 - 横向大位移动作必须 `--fit-height 396`，否则按并集定标会整条压扁；
 - 产物命名：状态 `state-<状态>.webm`、动作 `anim-<动作>.webm`、装扮 `outfit-<装扮>-<状态>.webm`
   （只认 `[a-z0-9-]`，构建门禁 768KB）。
+- **2026-12-17 实测**：转码 301 帧 960² 源片峰值 ~2GB，会被 DSH 服务的 3GB cgroup（`memory.max`）OOM 杀掉
+  （exit 137，`free` 看着还有空也照样 Killed）。别改脚本逻辑，把同一条命令套进独立 slice 跑：
+  `systemd-run --scope --slice=pet-transcode.slice -p MemoryMax=3G -- python3 scripts/video-to-webm.py …`
+  （chrome.slice 也是这么隔离的；转码完成会打印 "Running as unit: run-*.scope" 然后正常输出结果）。
 
 ## 4. 机读 QC（不许跳）
 
