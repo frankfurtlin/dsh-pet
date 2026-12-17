@@ -114,6 +114,10 @@ python3 scripts/video-to-webm.py --video /tmp/xxx.mp4 --action <name> \
   （exit 137，`free` 看着还有空也照样 Killed）。别改脚本逻辑，把同一条命令套进独立 slice 跑：
   `systemd-run --scope --slice=pet-transcode.slice -p MemoryMax=3G -- python3 scripts/video-to-webm.py …`
   （chrome.slice 也是这么隔离的；转码完成会打印 "Running as unit: run-*.scope" 然后正常输出结果）。
+- **2026-12-18 补**：抬爪贴近脸时，手臂和脸颊之间可能夹出一块被前景包住的纯绿——`key_green`
+  只从画面边界 flood fill 背景，内部绿缝不连通就会留下一条亮绿线。转码加 `--fill-inner-green`：
+  只在前景（alpha>200）里识别纯绿残块，膨胀 2px 后 inpaint 再重新抠像，不改阈值、不碰外轮廓。
+  `glasses:alert` 第一版就是这样修干净的（逐帧纯绿像素 0）。
 
 ## 4. 机读 QC（不许跳）
 

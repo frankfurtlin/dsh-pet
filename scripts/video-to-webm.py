@@ -65,7 +65,25 @@ def parse_masks(spec: str | None) -> list[tuple[int, int, int, int]]:
     return rects
 
 
-def load_frames(video: pathlib.Path, tmp: pathlib.Path, masks: list[tuple[int, int, int, int]], erode: int = 0) -> list[np.ndarray]:
+def fill_inner_green(bgr: np.ndarray, rgba: np.ndarray) -> np.ndarray:
+    """补掉被角色轮廓包住的纯绿残块（如抬爪时手臂和脸之间的窄缝）。
+
+    `key_green` 只从画面边界 flood fill 背景，内部绿缝与外部背景不连通时会原样保留，
+    在白底/深色 UI 上就是一条刺眼的亮绿线。这里只认已经抠出的前景（alpha>200）里
+    仍满足纯绿 HSV 的像素，膨胀 2px 后用相邻角色色 inpaint，再重新抠像；不碰外轮廓，
+    也不改抠像阈值。输入 `rgba` 来自同帧 `v2c.key_green(bgr)`。
+    """
+    hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
+    hh, ss, vv = cv2.split(hsv)
+    inner = ((hh >= 35) & (hh <= 95) & (ss > 150) & (vv > 80) & (rgba[..., 3] > 200)).astype(np.uint8)
+    if not inner.any():
+        return rgba
+    mask = cv2.dilate(inner, np.ones((5, 5), np.uint8)) * 255
+    patched = cv2.inpaint(bgr, mask, 3, cv2.INPAINT_TELEA)
+    return v2c.key_green(patched)
+
+
+def load_frames(video: pathlib.Path, tmp: pathlib.Path, masks: list[tuple[int, int, int, int]], erode: int = 0, fill_green: bool = False) -> list[np.ndarray]:
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(video), str(tmp / "f%04d.png")],
                    check=True)
     files = sorted(tmp.glob("f*.png"))
@@ -73,7 +91,10 @@ def load_frames(video: pathlib.Path, tmp: pathlib.Path, masks: list[tuple[int, i
         sys.exit("抽帧失败")
     frames = []
     for f in files:
-        rgba = v2c.key_green(cv2.imread(str(f)))
+        bgr = cv2.imread(str(f))
+        rgba = v2c.key_green(bgr)
+        if fill_green:
+            rgba = fill_inner_green(bgr, rgba)
         for x, y, w, h in masks:
             rgba[max(0, y):max(0, y) + max(0, h), max(0, x):max(0, x) + max(0, w), 3] = 0
         if erode > 0:
@@ -152,13 +173,15 @@ def main() -> None:
     ap.add_argument("--crf", type=int, default=34, help="VP9 质量，越小越清晰越大")
     ap.add_argument("--erode", type=int, default=0, help="抠像后把 alpha 腐蚀几像素，去掉边缘混色描边（0 = 不处理）")
     ap.add_argument("--mask", help="抠像后挖空的矩形 x,y,w,h（水印位置；多个用 ; 分隔，坐标按源视频像素）")
+    ap.add_argument("--fill-inner-green", action="store_true",
+                    help="把被前景包住、边界 flood fill 抠不到的纯绿残块 inpaint 掉（抬爪贴近脸时常见）")
     ap.add_argument("--fit-height", type=float, default=0,
                     help="按第一帧的角色高度定标（像素），不随并集缩放；打滚这类横向位移大的动作用")
     ap.add_argument("--out")
     a = ap.parse_args()
 
     with tempfile.TemporaryDirectory() as td:
-        keyed = load_frames(pathlib.Path(a.video), pathlib.Path(td), parse_masks(a.mask), a.erode)
+        keyed = load_frames(pathlib.Path(a.video), pathlib.Path(td), parse_masks(a.mask), a.erode, a.fill_inner_green)
 
     span = keyed[a.start:]
     if a.frames > 0:
