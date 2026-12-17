@@ -706,6 +706,12 @@ const PET_OUTFIT_STATE_VIDEOS = {
   // 角色高 393–400px（中位 395），白底首尾差 4.143。
   glasses: {
     idle: { url: '__DSH_PET_ASSET_OUTFIT_GLASSES_IDLE__', seconds: 5.02 },
+    // 2026-12-17 即梦连续两次「视频生成失败」退款后，按值守手册换 LibTV CLI
+    // （Seedance 2.0 Mini / 480p / 4s / 1:1 / 无声 → 640×640 24fps 无水印），
+    // 复用同一张首帧 images/outfits/glasses-01.png（不重画）。角点全程稳、角色高度
+    // 376–378/640 不漂（无变焦）；平均绝对差 1.204，透明 53%，角色高 394–397px（中位 395），
+    // 首尾差 12.91（与已验收 beret:thinking 11.19 同档）。
+    thinking: { url: '__DSH_PET_ASSET_OUTFIT_GLASSES_THINKING__', seconds: 4.04 },
   },
 }
 

@@ -28,14 +28,15 @@ python3 scripts/asset-queue.py next --json   # 值守脚本用这个
 
 ## 1. 选平台（按 `docs/platforms.md` 的可用性表，先确认额度）
 
-> 这张表是 2026-12-13 实测的：即梦 6 分（不够一条）、可灵 0、TapNow 画布在无头浏览器空屏、
-> LibTV/OiiOii 未注册（LibTV 注册送 100 分）。**不要自己注册账号**，也不要在没额度时反复重试。
+> 余额和可用性以 `docs/platforms.md`（2026-12-17 更新）为准，这张表只是选平台顺序。
+> **开工前同时读最新一份 `/root/logs/checkin/` 日志**：它每天 09:00 巡一轮余额，比平台表新时先把余额同步进 platforms.md；不要拿过期数字选平台。
+> **不要自己注册账号**，也不要在没额度时反复重试。
 
 | 顺序 | 平台 | 成本 | 判断 |
 |---|---|---|---|
 | 1 | 可灵 `klingai.com/app` | 50 灵感值/条 | 左下角数字 ≥ 50 就用，一天只够一条 |
 | 2 | 即梦 `jimeng.jianying.com` | Seedance 1.0 Fast 10 积分/条 | 720P 是会员墙 → 选 480P/Fast |
-| 3 | TapNow `app.tapnow.media` | Seedance 2.0 Mini 30 Tapies | 零水印，**适合动作**；不适合状态循环（首帧不逐像素一致） |
+| 3 | TapNow `app.tapnow.plus` | Seedance 2.0 Mini 30 Tapies | 零水印，**适合动作**；不适合状态循环（首帧不逐像素一致） |
 
 两边都没额度：**当天不出片**。`asset-queue.py mark <id> --status blocked --note "可灵 40/66、即梦 0 积分"`，
 记一行收工，别反复重试。
@@ -89,6 +90,13 @@ python3 scripts/cut-state-loop.py --src assets/outfit-<装扮>-<状态>.webm --s
 
 **2026-12-14 18:00 正向写法（海螺 focus）**：把「镜头完全静止，**不许推近也不许拉远（不要变焦）**」
 写进提示词后，源片角色高度全程 93–95px 不漂，连切都不用切。能在提示词里防住的就别留给后处理。
+
+**2026-12-17 慢队列止损**：即梦提交后每 10 分钟看一次进度，同一条**最多等 30 分钟**；
+到点没完成就 `asset-queue.py mark <id> --status blocked --note "慢队列…workspace=…"`，把 workspace URL
+和已等时长写进今天的日志后收工，**不要 5 分钟一轮熬 4 小时**（12-17 06:00 轮 0.35%/分钟、熬了 3.5h 后
+平台失败退款，95 步白烧）。下一轮开局先查即梦历史/该 workspace 有没有上轮成品或退款记录：
+有成品直接下载继续，不要重复提交。即梦已连续两次失败且 LibTV ≥32 时，本轮直接改用 LibTV
+（Seedance 2.0 Mini 32 积分，24fps 转码）。
 
 ## 3. 转码
 
@@ -145,8 +153,8 @@ python3 scripts/asset-qc.py assets/<name>.webm --kind state|action|outfit --json
 ## 7. 验收闸门（缺一不可）
 
 ```bash
-npm test          # 49/49
-npm run verify    # 155/155（PLAYWRIGHT_PATH=/root/workspace/plugins/dsh-kb/node_modules/playwright）
+npm test          # 52/52（当前；别把数字写死，以实际全绿为准）
+npm run verify    # 156/156（当前；PLAYWRIGHT_PATH=/root/workspace/plugins/dsh-kb/node_modules/playwright）
 ```
 
 `npm run build` 之后再跑。客户端 bundle 是**按请求从磁盘读**的，刷新页面即可生效，**不用重启 DSH**；

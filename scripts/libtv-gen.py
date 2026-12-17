@@ -54,8 +54,46 @@ def libtv_bin() -> str:
     sys.exit("找不到 libtv CLI：按 docs/platforms.md 的「LibTV CLI」一节安装")
 
 
+def parse_output(text: str) -> dict:
+    """libtv 的 `node create --run` 会按行输出多个 JSON（建节点 + 终态）。
+
+    取最后一个带 data.url 的终态对象；没有就取最后一个合法对象，
+    避免整段 json.loads 因「Extra data」失败、把已成功的出片误判为失败。
+    """
+    text = text.strip()
+    if not text:
+        return {}
+    try:
+        parsed = json.loads(text)
+        if isinstance(parsed, dict):
+            return parsed
+    except json.JSONDecodeError:
+        pass
+    objects: list[dict] = []
+    decoder = json.JSONDecoder()
+    index = 0
+    while index < len(text):
+        start = text.find("{", index)
+        if start < 0:
+            break
+        try:
+            obj, end = decoder.raw_decode(text, start)
+        except json.JSONDecodeError:
+            index = start + 1
+            continue
+        if isinstance(obj, dict):
+            objects.append(obj)
+        index = end
+    for obj in reversed(objects):
+        if isinstance(obj.get("data"), dict) and obj["data"].get("url"):
+            return obj
+    if objects:
+        return objects[-1]
+    return {"raw": text}
+
+
 def run(args: list[str], cwd: Path) -> dict:
-    """跑一条 libtv 命令；stdout 是 JSON，stderr 是进度/错误。"""
+    """跑一条 libtv 命令；stdout 是按行 JSON（可能多条），stderr 是进度/错误。"""
     binary = libtv_bin()
     proc = subprocess.run([binary, *args], cwd=str(cwd), capture_output=True, text=True)
     if proc.returncode != 0:
@@ -64,13 +102,7 @@ def run(args: list[str], cwd: Path) -> dict:
         if "算力不足" in tail or "算力不足" in (proc.stdout or ""):
             sys.exit(f"LibTV 额度不足（这条命令没扣费，别重试）:\n{tail}")
         sys.exit(f"libtv {' '.join(args[:2])} 失败:\n{tail}")
-    text = (proc.stdout or "").strip()
-    if not text:
-        return {}
-    try:
-        return json.loads(text)
-    except json.JSONDecodeError:
-        return {"raw": text}
+    return parse_output(proc.stdout or "")
 
 
 def download(url: str, dest: Path) -> int:

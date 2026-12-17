@@ -2,6 +2,7 @@
 node_modules/
 state/
 *.log
+.libtv/
 
 # 验收截图（scripts/verify-ui.mjs、scripts/capture*.mjs 生成）
 docs/verification/

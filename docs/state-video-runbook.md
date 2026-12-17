@@ -73,7 +73,7 @@ vidmuse message list --thread <id>
 后端没起来。503 在 155ms 内返回，不是超时。错误自带 `retryable: true`，等它恢复即可。
 国际站 `vidmuse.ai` 同一时刻 403（Cloudflare 挡我们这边出口 IP），不能拿来做对照。
 
-### TapNow（app.tapnow.media）—— 2026-12-01 实测
+### TapNow（app.tapnow.plus；2026-12-17 域名迁移）—— 2026-12-01 实测
 
 一个画布式的创作 agent，接多家模型（Seedance 2.5 / 2.0 / 2.0 Mini、Kling 4.0、Tap Image 2.6）。
 
