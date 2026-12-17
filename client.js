@@ -728,6 +728,12 @@ const PET_OUTFIT_STATE_VIDEOS = {
     // 376–378/640 不漂（无变焦）；平均绝对差 1.204，透明 53%，角色高 394–397px（中位 395），
     // 首尾差 12.91（与已验收 beret:thinking 11.19 同档）。
     thinking: { url: '/pet/assets/outfit-glasses-thinking.webm', seconds: 4.04 },
+    // 2026-12-17 即梦 Seedance 1.0 Fast（960² 源，121 帧 VFR 按 60fps 解码 301 帧 = 5.02s），
+    // 复用 glasses-01.png 首帧。提示词写死镜头静止/不许变焦 + 背景与亮度饱和度全程不变，
+    // 动作用「打瞌睡…然后又慢慢抬起一点」（避开「快睡着了」的夜景诱导词）；左上「AI生成」+
+    // 右下「即梦AI」两处水印用 --mask 挖掉。角点稳定（t=0 略亮，1s 起稳定），无变焦；
+    // 平均绝对差 1.012，透明 54%，角色高 390px（354–396，低头姿态），首尾差 7.33。
+    sleep: { url: '/pet/assets/outfit-glasses-sleep.webm', seconds: 5.02 },
   },
 }
 

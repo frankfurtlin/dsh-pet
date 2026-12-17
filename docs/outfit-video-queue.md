@@ -37,7 +37,7 @@
 | 12 | beret | focus | **done (2026-12-16)**；2026-12-16 即梦 Seedance 1.0 Fast 960²/60fps 5.02s（源 nb_frames=121 按 60fps 解码 301 帧）；角点 G 224–237 稳（t=0 略低），角色高 592–598/960 全程不漂；QC 396px（393–398）/55%/平均绝对差 0.613/5.02s；首尾差 6.04；余 10 积分 |
 | 13 | glasses | idle | **done (2026-12-17)**；2026-12-17 即梦 Seedream 5.5 出圆框眼镜绿幕首帧(4分) + Seedance 1.0 Fast 960²/60fps 5.02s(10分)；QC 395px/54%/1.198；角点稳无变焦，首尾差 4.143；即梦余 26 |
 | 14 | glasses | thinking | **done (2026-12-17)**；LibTV Seedance 2.0 Mini（480p/4s/24fps/640²），复用 glasses-01.png 首帧；QC 395px/53%/平均绝对差 1.204/4.04s；首尾差 12.91（同档 beret:thinking 11.19）；LibTV 余 1 |
-| 15 | glasses | sleep | todo |
+| 15 | glasses | sleep | **done (2026-12-17)**；即梦 Seedance 1.0 Fast（960²，5.02s），复用 glasses-01.png 首帧；QC 390px/54%/1.012，首尾差 7.33；即梦余 16 |
 | 16 | glasses | alert | todo |
 | 17 | glasses | celebrate | todo |
 | 18 | glasses | focus | todo |
