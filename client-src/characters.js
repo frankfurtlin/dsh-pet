@@ -725,6 +725,13 @@ const PET_OUTFIT_STATE_VIDEOS = {
     // 左上「AI生成」+ 右下「即梦AI」两处水印用 --mask 挖掉。角点稳定、源片角色高度 896px 全程不漂（无变焦）；
     // 平均绝对差 1.298，透明 56%，角色高 394px（391–398），首尾差 4.98。
     alert: { url: '__DSH_PET_ASSET_OUTFIT_GLASSES_ALERT__', seconds: 4.13 },
+    // 2026-12-18 即梦 Seedance 1.0 Fast（960² 源，121 帧 VFR 按 60fps 解码 301 帧 = 5.02s），
+    // 复用 glasses-01.png 首帧。提示词写死镜头静止/不许变焦 + 背景与亮度饱和度全程不变；
+    // 动作用「只蹦跳一次，然后回到正面站好」。左上「AI生成」+ 右下「即梦AI」用 --mask 挖掉，
+    // 抬臂时被前景包住的内部纯绿用 --fill-inner-green inpaint（逐帧纯绿 0）。
+    // 四角稳（G 216–223），角色高 358px（329–394，蹦跳中），透明 60%，平均绝对差 3.485，
+    // 首尾差 11.36（与已验收 beret:celebrate 11.96 同档）。
+    celebrate: { url: '__DSH_PET_ASSET_OUTFIT_GLASSES_CELEBRATE__', seconds: 5.02 },
   },
 }
 
