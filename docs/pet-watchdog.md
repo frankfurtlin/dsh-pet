@@ -8,8 +8,28 @@
 **装扮视频**（六件装扮 × 六状态 = 36 条）补齐，每条都走完
 生成 → 转码 → 机读 QC → 人眼 → 登记 → 构建 → 真机验收 → 回写队列。
 
-一轮**只做一条**。免费额度就那么多（可灵 66/天≈1 条，即梦 10–20 积分/天），
-贪多只会把额度耗在返工上。
+一轮**有可用额度就连续做，不限条数**（2026-12-19 起）。每做完一条并收尾后立刻回到 §0
+看下一条，够额度就继续，别做一条就等下一轮。免费额度有限（可灵 66/天≈1 条，即梦 10–40 积分/天），
+所以单条仍要守住慢队列止损和「默认只生成一版」，别把额度耗在返工上。
+
+## 轮次循环与结束条件（2026-12-19 起）
+
+定时任务每次唤醒算一轮，**一轮不是一条**。只要还有可用额度/平台，就按队列顺序连续做：
+
+1. `next --json` 拿到队首；做完 §1–§8 并 commit、mark done、写日志后，立刻回到 §0 用
+   `next --json` 看下一条；别停下来等下一轮。
+2. `next --json` 返回 `done: true` ⇒ 队列全清，汇报「队列全部完成」并提醒用户删掉定时任务。
+3. 下一条所有平台余额都不够（或都不可用）⇒ `mark <id> --status blocked --note "…余额…"`，收工。
+4. 某条慢队列 30 分钟未出片/失败 ⇒ `mark blocked` 写清 workspace 与已等时长；本轮不再等/不再重复提交
+   同一条。若别的平台额度够（如 LibTV ≥32）就换平台出同一条；否则用 `next --skip-blocked --json`
+   看还有没有别的可做条目，没有（`exhausted: true`）就收工。下一轮仍从普通 `next --json` 开始，
+   会先重试 blocked 的队首。
+5. 整轮硬上限 **5 小时**（从本轮第一次工具调用算起），且距下一次定时触发不足 **30 分钟**时收尾；
+   到点若当前条目做到一半，先按现有素材走到能走到的一步（缺接线/闸门记 blocked/needs-reshoot 写清缺哪步），
+   剩余 `todo` 保持 `todo` 不动，不要标 blocked。
+6. **默认每条只生成一版**。第一版出片后先跑 QC + 抽白底拼图看水印/黑边/绿缝/穿模；能靠确定性后处理
+   修好的（裁剪开头/结尾、`--mask`、`--fill-inner-green`）直接修，不许为了「更完美」再花积分重出。
+   只有问题确实不可后处理、且本轮剩余时间 ≥40 分钟时才允许第二版；每条最多重出一版。
 
 ## 0. 先看还剩什么
 
@@ -17,6 +37,7 @@
 cd /root/workspace/plugins/dsh-pet
 python3 scripts/asset-queue.py next          # 下一条 + 剩余条数
 python3 scripts/asset-queue.py next --json   # 值守脚本用这个
+python3 scripts/asset-queue.py next --skip-blocked --json   # 某条 blocked 后，本轮继续找可做的下一条
 ```
 
 队列的两份文档就是真相源，别另建 JSON：
@@ -25,6 +46,7 @@ python3 scripts/asset-queue.py next --json   # 值守脚本用这个
 - `docs/outfit-video-queue.md`（装扮视频）
 
 `next` 输出里带 `source` 与 `line`，直接按行号去读那一条的提示词与要求。
+`--skip-blocked` 若返回 `"exhausted": true` 表示剩余未完成条目全是 blocked，本轮收工（不是队列全清）。
 
 ## 1. 选平台（按 `docs/platforms.md` 的可用性表，先确认额度）
 
@@ -38,8 +60,8 @@ python3 scripts/asset-queue.py next --json   # 值守脚本用这个
 | 2 | 即梦 `jimeng.jianying.com` | Seedance 1.0 Fast 10 积分/条 | 720P 是会员墙 → 选 480P/Fast |
 | 3 | TapNow `app.tapnow.plus` | Seedance 2.0 Mini 30 Tapies | 零水印，**适合动作**；不适合状态循环（首帧不逐像素一致） |
 
-两边都没额度：**当天不出片**。`asset-queue.py mark <id> --status blocked --note "可灵 40/66、即梦 0 积分"`，
-记一行收工，别反复重试。
+所有平台都没额度/不可用：**这条先不做**。`asset-queue.py mark <id> --status blocked --note "可灵 40/66、即梦 0 积分"`；
+若 `next --skip-blocked --json` 还能找到别的可做条目就继续，否则本轮收工，别反复重试。
 
 **不要**替用户勾「去 AI 水印」这类合规声明；水印用 `--mask` 挖掉。
 
@@ -91,12 +113,14 @@ python3 scripts/cut-state-loop.py --src assets/outfit-<装扮>-<状态>.webm --s
 **2026-12-14 18:00 正向写法（海螺 focus）**：把「镜头完全静止，**不许推近也不许拉远（不要变焦）**」
 写进提示词后，源片角色高度全程 93–95px 不漂，连切都不用切。能在提示词里防住的就别留给后处理。
 
-**2026-12-17 慢队列止损**：即梦提交后每 10 分钟看一次进度，同一条**最多等 30 分钟**；
+**2026-12-17 慢队列止损（2026-12-19 起可连续做多条）**：即梦提交后每 10 分钟看一次进度，同一条**最多等 30 分钟**；
 到点没完成就 `asset-queue.py mark <id> --status blocked --note "慢队列…workspace=…"`，把 workspace URL
-和已等时长写进今天的日志后收工，**不要 5 分钟一轮熬 4 小时**（12-17 06:00 轮 0.35%/分钟、熬了 3.5h 后
+和已等时长写进今天的日志，**不要 5 分钟一轮熬 4 小时**（12-17 06:00 轮 0.35%/分钟、熬了 3.5h 后
 平台失败退款，95 步白烧）。下一轮开局先查即梦历史/该 workspace 有没有上轮成品或退款记录：
 有成品直接下载继续，不要重复提交。即梦已连续两次失败且 LibTV ≥32 时，本轮直接改用 LibTV
-（Seedance 2.0 Mini 32 积分，24fps 转码）。
+（Seedance 2.0 Mini 32 积分，24fps 转码）。某条慢队列 block 后，若其它平台额度够（如 LibTV ≥32）
+就换平台出同一条；否则用 `next --skip-blocked --json` 继续做下一条可做的（同装扮其它状态可复用首帧），
+都没有就收工。
 
 ## 3. 转码
 
@@ -175,9 +199,13 @@ python3 scripts/asset-queue.py mark <id> --status done --note "即梦 Seedance 1
 - 不合格就 `--status needs-reshoot` + 写清问题（像 celebrate 那条一样）；
 - 改完 `git add -A && git commit -m "feat(pet): <素材> 到位"`（**永不 push**）；
 - 在 `/root/logs/pet-watchdog/YYYYMMDD.md` 追加一行：做了什么、用的哪个站、配额剩多少、QC 数字；
-- 给用户 3–5 行汇报：本轮出的是哪条、剩余多少、下一轮预计做什么。
+- **每做完一条都走完 §8，再回到 §0 看下一条；有可用额度就继续，不要做完一条就停。**
+- 本轮真正结束时，给用户 3–5 行汇报：本轮做了哪几条、各用的哪个站、共花多少积分/余额剩多少、剩多少条、下一轮预计做什么。
 
 ## 什么时候停
 
-`asset-queue.py next` 返回 `"done": true` ⇒ 队列全清。这时汇报「全部完成」，并提醒用户
-删掉「噜噜素材值守（每 6 小时）」这个定时任务。
+- `asset-queue.py next` 返回 `"done": true` ⇒ 队列全清。这时汇报「全部完成」，并提醒用户
+  删掉「噜噜素材值守（每 6 小时）」这个定时任务。
+- 没有可用额度/平台、某条失败且无替代平台亦无其它可做条目（`next --skip-blocked --json` 返回
+  `"exhausted": true`）、整轮满 5 小时或距下一轮不足 30 分钟 ⇒ 结束本轮，按上面汇报。
+- `next --skip-blocked --json` 返回 `"exhausted": true` 不等于队列全清；下一轮普通 `next --json` 仍会先重试 blocked 的队首。

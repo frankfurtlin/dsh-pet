@@ -101,3 +101,27 @@ test('mark 区间行最后一条：前面的是 todo，只有目标行是 done',
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('next --skip-blocked：跳过 blocked 条目继续本轮，全部 blocked 时返回 exhausted 而非 done', () => {
+  const root = makeRepo()
+  try {
+    run(root, ['mark', 'outfit:scarf:thinking', '--status', 'blocked', '--note', 'quota'])
+    const normal = JSON.parse(run(root, ['next', '--json']))
+    assert.equal(normal.id, 'outfit:scarf:thinking')
+    assert.equal(normal.status, 'blocked')
+    const skipped = JSON.parse(run(root, ['next', '--skip-blocked', '--json']))
+    assert.equal(skipped.id, 'outfit:beret:idle')
+    assert.equal(skipped.done, false)
+    assert.equal(skipped.blocked, 1)
+    for (const state of ['idle', 'thinking', 'sleep', 'alert', 'celebrate', 'focus']) {
+      run(root, ['mark', `outfit:beret:${state}`, '--status', 'blocked'])
+    }
+    const exhausted = JSON.parse(run(root, ['next', '--skip-blocked', '--json']))
+    assert.equal(exhausted.done, false)
+    assert.equal(exhausted.exhausted, true)
+    assert.equal(exhausted.remaining, 7)
+    assert.equal(exhausted.blocked, 7)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
