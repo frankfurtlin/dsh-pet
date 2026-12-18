@@ -1,9 +1,12 @@
-# 装扮素材：九件 × 六状态（54 条）生成队列
+# 装扮素材：六件 × 六状态（36 条）生成队列
+
+> 2026-12-18：按用户要求去掉花环（flower）、领结（bowtie）、小披风（cape）三件装扮，
+> 装扮层、样式、素材队列与本手册里的相关条目一并移除；队列从 54 条缩到 36 条，序号已重排。
 
 ## 为什么要做
 
 装扮层（`client-src/outfits.js`）是 **100×100 的 SVG**，坐标是对着 **2D 图集**量的
-（脖子 y58、短裤 y80–93…）。本体换成 3D 视频后，角色比例和落位都变了，九件装扮
+（脖子 y58、短裤 y80–93…）。本体换成 3D 视频后，角色比例和落位都变了，六件装扮
 **全部穿模**（围巾飘在腰外、贝雷帽浮在头顶上方）。2D 叠层修不好这件事，只能把装扮
 **渲进画面**。
 
@@ -11,11 +14,11 @@
 
 | 项 | 数量 | 单价 | 小计 |
 |---|---|---|---|
-| 每件装扮的「戴着它的绿幕首帧」 | 9 张图 | 即梦 Seedream 约 1 积分/张 | ~9 |
-| 每件装扮 × 六个状态 | 54 条 5s 视频 | 即梦 Seedance 1.0 Fast 10 积分/条 | ~540 |
+| 每件装扮的「戴着它的绿幕首帧」 | 6 张图 | 即梦 Seedream 约 1 积分/张 | ~6 |
+| 每件装扮 × 六个状态 | 36 条 5s 视频 | 即梦 Seedance 1.0 Fast 10 积分/条 | ~360 |
 
 免费额度现实：即梦每日约 10–20 积分、可灵每日 50 起（只够 1 条）、LibTV 是一次性
-赠送。**54 条不是一天能做完的**，必须按队列断点续做。
+赠送。**36 条不是一天能做完的**，必须按队列断点续做。
 
 ## 队列（按优先级）
 
@@ -42,11 +45,8 @@
 | 17 | glasses | celebrate | **done (2026-12-18)**；2026-12-18 即梦 Seedance 1.0 Fast 960²/60fps，301 帧 5.02s，复用 glasses-01.png 首帧；--fill-inner-green；QC 358px/60%/3.485，首尾差 11.36；即梦余 10 |
 | 18 | glasses | focus | **blocked**；即梦 Seedance 1.0 Fast（复用 glasses-01-clean.png 首帧，10 分）；12:01 提交，普通队列 30 分钟未出片（页面只显示首帧，无失败提示、未退款，余额 0）；按 12-18 止损规则收工，下轮先查该 workspace 是否已出片/退款：https://jimeng.jianying.com/ai-tool/generate/?type=video&workspace=26572131290380 |
 | 19–24 | headphones | idle…focus | todo |
-| 25–30 | flower | idle…focus | todo |
-| 31–36 | santa | idle…focus | todo |
-| 37–42 | bowtie | idle…focus | todo |
-| 43–48 | cape | idle…focus | todo |
-| 49–54 | backpack | idle…focus | todo |
+| 25–30 | santa | idle…focus | todo |
+| 31–36 | backpack | idle…focus | todo |
 
 ## 每件装扮的三步流程
 
@@ -65,10 +65,7 @@
 | beret | 头上（橘子上方）歪戴一顶深蓝色贝雷帽 |
 | glasses | 戴一副圆框眼镜 |
 | headphones | 戴一副头戴式耳机，横跨头顶 |
-| flower | 头上戴一圈小花环 |
 | santa | 戴一顶红色圣诞帽，帽尖带白色绒球 |
-| bowtie | 脖子上系一个红色领结 |
-| cape | 披一件红色小披风，领口有金色滚边 |
 | backpack | 背一只蓝色小书包，肩带在胸前 |
 
 产物存 `images/outfits/<装扮>-ref.jpg`（不要提交，images/ 已 gitignore）。

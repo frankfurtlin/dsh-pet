@@ -344,6 +344,25 @@ test('store：历史形象 id 迁移（pilot → lulu，只迁一次）', () => 
   assert.equal(again.getSettings().character, 'pilot', '迁移只做一次，尊重用户后续写入')
 })
 
+test('store：已下线的花环/领结/披风装扮回落到默认围巾', () => {
+  const localStorage = fakeLocalStorage()
+  localStorage.setItem('dsh-pet:settings:v1', JSON.stringify({ outfit: 'flower' }))
+  const { get } = loadSources(['store.js'], { localStorage })
+  assert.equal(get('petCreateStore')().getSettings().outfit, 'scarf', '旧设置里的已下线装扮不能留着')
+
+  const store = get('petCreateStore')()
+  for (const retired of ['bowtie', 'cape']) {
+    assert.equal(
+      store.importData(JSON.stringify({ settings: { outfit: retired }, growth: store.getGrowth() })).ok,
+      true,
+      `${retired} 备份应可导入`,
+    )
+    assert.equal(store.getSettings().outfit, 'scarf', `${retired} 导入备份也应回落`)
+  }
+  store.patchSettings({ outfit: 'santa' })
+  assert.equal(store.getSettings().outfit, 'santa', '仍保留的装扮不受影响')
+})
+
 test('store：默认值、持久化、等级数学、跨天连续天数', async () => {
   const localStorage = fakeLocalStorage()
   const { get } = loadSources(['store.js'], { localStorage })
@@ -941,7 +960,11 @@ test('动图形象：注册校验、胶片条 keyframes 与帧时长', () => {
 test('装扮：id 唯一、标记有 class、切换闭环、默认戴围巾', () => {
   const { get } = loadSources(['outfits.js', 'store.js'])
   const ids = get('petOutfitIds')()
-  assert.ok(ids.length >= 6, `装扮太少：${ids.length}`)
+  assert.deepEqual(
+    [...ids],
+    ['scarf', 'beret', 'glasses', 'headphones', 'santa', 'backpack'],
+    '花环/领结/披风已下线，只剩六件 SVG 装扮',
+  )
   assert.equal(new Set(ids).size, ids.length, '装扮 id 有重复')
   for (const id of ids) {
     const markup = get('petOutfitMarkup')(id)

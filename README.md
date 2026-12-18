@@ -52,7 +52,7 @@ dsh plugin --profile web remove dsh-pet
 
 ## Usage
 
-Lulu has six states: alert, thinking, celebrate, focus, sleep and idle. They have a fixed priority, so a pending approval always outranks background work. She comes with nine SVG outfits, four sizes, 16-direction gaze, twelve actions, an intimacy level, a task counter, focus sessions, a day streak and the daily diary above. On narrow screens she is hidden by default; the settings can show her at 76 px above the bottom bar.
+Lulu has six states: alert, thinking, celebrate, focus, sleep and idle. They have a fixed priority, so a pending approval always outranks background work. She comes with six SVG outfits, four sizes, 16-direction gaze, twelve actions, an intimacy level, a task counter, focus sessions, a day streak and the daily diary above. On narrow screens she is hidden by default; the settings can show her at 76 px above the bottom bar.
 
 Click to pet (+1 intimacy, 220 ms debounce), double-click to hop. Drag her anywhere — pressing squashes her, the body tilts while you drag, and a flick keeps sliding with inertia and bounces off the screen edges. Drop her near the left or right edge and she snaps to it, and the position is stored as percentages so it survives a resolution change. Settings → 宠物 (or the in-place overlay from the right-click menu) holds display, character, size, reminders, sound and volume, animation, mobile display, bubble duration, doze threshold and focus lengths.
 

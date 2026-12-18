@@ -1393,7 +1393,18 @@ async function main() {
   const sizeSelect = () => page.locator('.dsh-pet-popover [data-testid="pet-size"]').first()
   const outfitSelect = () => page.locator('.dsh-pet-popover [data-testid="pet-outfit"]').first()
   await changeSettings(() => sizeSelect().selectOption('200'))
-  await changeSettings(() => outfitSelect().selectOption('beret'))
+  await changeSettings(async () => {
+    const outfitValues = await outfitSelect()
+      .locator('option')
+      .evaluateAll((options) => options.map((option) => option.value))
+    check(
+      WIDTHS[0].width,
+      '设置里的装扮只剩 6 件（花环/领结/披风已移除）',
+      outfitValues.join(',') === 'none,scarf,beret,glasses,headphones,santa,backpack',
+      outfitValues.join(','),
+    )
+    await outfitSelect().selectOption('beret')
+  })
   await changeSettings(() => sizeSelect().selectOption('136'))
   await changeSettings(() => outfitSelect().selectOption('scarf'))
   await page.waitForTimeout(1200)

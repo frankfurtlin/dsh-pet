@@ -50,6 +50,19 @@ function run(root, args) {
   return execFileSync('python3', [join(root, 'scripts/asset-queue.py'), ...args], { encoding: 'utf8' })
 }
 
+test('真实队列：花环/领结/披风已移出，只剩 6 件装扮 × 6 状态', () => {
+  const items = JSON.parse(execFileSync('python3', [join(REPO, 'scripts/asset-queue.py'), 'list', '--json'], { encoding: 'utf8' }))
+  const outfits = items.filter((item) => item.kind === 'outfit')
+  assert.deepEqual(
+    [...new Set(outfits.map((item) => item.outfit))].sort(),
+    ['backpack', 'beret', 'glasses', 'headphones', 'santa', 'scarf'],
+  )
+  assert.equal(outfits.length, 36, '6 件装扮 × 6 个状态')
+  for (const retired of ['flower', 'bowtie', 'cape']) {
+    assert.ok(!items.some((item) => item.outfit === retired), `${retired} 不应再在队列里`)
+  }
+})
+
 test('mark 区间行里的第一条：只拆出逐状态行，其余状态仍是 todo', () => {
   const root = makeRepo()
   try {

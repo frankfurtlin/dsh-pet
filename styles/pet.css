@@ -2190,28 +2190,11 @@ body[data-ds-dark-theme] .dsh-pet-shadow {
 .dsh-pet-headphones-cup { fill: #2f3440; }
 .dsh-pet-headphones-cushion { fill: #8ea1c4; }
 
-/* 花环 */
-.dsh-pet-flower-vine { fill: none; stroke: #7a5c3e; stroke-width: 1.6; stroke-linecap: round; }
-.dsh-pet-flower-petal { fill: #ff9ec2; }
-.dsh-pet-flower-core { fill: #ffd166; }
-.dsh-pet-flower-glint { fill: #fff; }
-.dsh-pet-flower-leaf { fill: #7fc08a; }
-
 /* 圣诞帽 */
 .dsh-pet-santa-cone { fill: #d93b34; }
 .dsh-pet-santa-cone-shade { fill: #b62e29; opacity: 0.7; }
 .dsh-pet-santa-brim { fill: #fff7f0; }
 .dsh-pet-santa-pompom { fill: #fff7f0; stroke: rgb(190 160 140 / 35%); stroke-width: 0.8; }
-
-/* 领结 */
-.dsh-pet-bowtie-wing { fill: #d94b45; }
-.dsh-pet-bowtie-knot { fill: #b93a36; }
-
-/* 小披风 */
-.dsh-pet-cape-panel { fill: #c8453f; }
-.dsh-pet-cape-lining { fill: none; stroke: #f0b03c; stroke-width: 1.6; stroke-linecap: round; }
-.dsh-pet-cape-collar { fill: #d94b45; }
-.dsh-pet-cape-collar-line { fill: none; stroke: #f0b03c; stroke-width: 1.2; stroke-linecap: round; }
 
 /* 小书包 */
 .dsh-pet-backpack-body { fill: #4f74c8; }

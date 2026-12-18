@@ -5,7 +5,7 @@ asset-queue.py —— 噜噜素材队列的机器接口（给「每 6 小时值�
 队列的唯一来源是人读的两份文档，不另建 JSON 真相源：
 
   docs/state-video-progress.md   状态视频（含动作素材的复查记录）
-  docs/outfit-video-queue.md     九件装扮 × 六状态 = 54 条
+  docs/outfit-video-queue.md     六件装扮 × 六状态 = 36 条
 
 这个脚本只做三件事，其余判断留给值守那轮：
 

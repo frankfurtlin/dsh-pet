@@ -3,7 +3,7 @@
  *
  * 背景：用户反馈「噜噜太素了」。位图图集是别人画好的，改不了像素；但图画在
  * 同一个 100×100 的坐标层里（和动作道具层一样），所以**在原图上叠一层 SVG**
- * 就能换装：围巾、贝雷帽、眼镜、耳机、花环、圣诞帽、领结、披风、小书包。
+ * 就能换装：围巾、贝雷帽、眼镜、耳机、圣诞帽、小书包。
  *
  * 坐标系（对着图集量的，别乱改）：
  *   橘子  x 42–60, y 3–13      头顶 y≈14
@@ -67,37 +67,6 @@ const PET_OUTFITS = [
       </g>`,
   },
   {
-    id: 'flower',
-    label: { zh: '花环', en: 'Flower crown' },
-    markup: () => {
-      const flowers = [
-        [30, 19],
-        [38.6, 13.6],
-        [48, 11.4],
-        [57.6, 13.4],
-        [66.4, 18.4],
-      ]
-      return `
-      <g class="dsh-pet-flower">
-        <path class="dsh-pet-flower-vine" d="M26 22.4 q11 -9.6 22 -11.4 q11 1.8 22 11.4"/>
-        ${flowers
-          .map(
-            ([cx, cy], index) => `
-          <g transform="translate(${cx} ${cy})">
-            ${[0, 72, 144, 216, 288]
-              .map((deg) => `<circle class="dsh-pet-flower-petal" cx="0" cy="-3.1" r="2.5" transform="rotate(${deg})"/>`)
-              .join('')}
-            <circle class="dsh-pet-flower-core" cx="0" cy="0" r="1.9"/>
-            ${index === 2 ? '<circle class="dsh-pet-flower-glint" cx="-0.7" cy="-0.7" r="0.7"/>' : ''}
-          </g>`,
-          )
-          .join('')}
-        <circle class="dsh-pet-flower-leaf" cx="24.4" cy="24.4" r="2.4"/>
-        <circle class="dsh-pet-flower-leaf" cx="71.6" cy="23.6" r="2.2"/>
-      </g>`
-    },
-  },
-  {
     id: 'santa',
     label: { zh: '圣诞帽', en: 'Santa hat' },
     markup: () => `
@@ -106,29 +75,6 @@ const PET_OUTFITS = [
         <path class="dsh-pet-santa-cone-shade" d="M33 18.8 q4.2 -9.2 12.6 -13 l-1.4 13.8 Z"/>
         <ellipse class="dsh-pet-santa-brim" cx="47.6" cy="19.8" rx="21.2" ry="6.2"/>
         <circle class="dsh-pet-santa-pompom" cx="67.4" cy="3.6" r="4.2"/>
-      </g>`,
-  },
-  {
-    id: 'bowtie',
-    label: { zh: '领结', en: 'Bow tie' },
-    markup: () => `
-      <g class="dsh-pet-bowtie">
-        <path class="dsh-pet-bowtie-wing" d="M50 62.6 L37.4 56.4 q-1.8 6.4 0 12.6 Z"/>
-        <path class="dsh-pet-bowtie-wing" d="M50 62.6 L62.6 56.4 q1.8 6.4 0 12.6 Z"/>
-        <circle class="dsh-pet-bowtie-knot" cx="50" cy="62.6" r="3.1"/>
-      </g>`,
-  },
-  {
-    id: 'cape',
-    label: { zh: '小披风', en: 'Little cape' },
-    markup: () => `
-      <g class="dsh-pet-cape">
-        <path class="dsh-pet-cape-panel" d="M27 57.6 q-9 9.6 -8.2 30.4 q6.6 2.6 12.4 0.6 q-2.2 -17 4 -30.4 Z"/>
-        <path class="dsh-pet-cape-panel" d="M73 57.6 q9 9.6 8.2 30.4 q-6.6 2.6 -12.4 0.6 q2.2 -17 -4 -30.4 Z"/>
-        <path class="dsh-pet-cape-lining" d="M22.4 78.6 q4.4 2 8.6 0.4"/>
-        <path class="dsh-pet-cape-lining" d="M77.6 78.6 q-4.4 2 -8.6 0.4"/>
-        <ellipse class="dsh-pet-cape-collar" cx="50" cy="57" rx="23.4" ry="5.4"/>
-        <path class="dsh-pet-cape-collar-line" d="M31.8 55.4 q18.2 6 36.4 0"/>
       </g>`,
   },
   {

@@ -5,7 +5,7 @@
 > 每轮新会话从零开始，不会再撞。手动补跑时在**本会话**里跑也可以，只是别再把它挂回定时任务的 target。
 
 定时任务「噜噜素材值守（每 6 小时）」照这份跑。目标是把噜噜的**状态视频**（6 条）和
-**装扮视频**（九件装扮 × 六状态 = 54 条）补齐，每条都走完
+**装扮视频**（六件装扮 × 六状态 = 36 条）补齐，每条都走完
 生成 → 转码 → 机读 QC → 人眼 → 登记 → 构建 → 真机验收 → 回写队列。
 
 一轮**只做一条**。免费额度就那么多（可灵 66/天≈1 条，即梦 10–20 积分/天），
@@ -157,8 +157,8 @@ python3 scripts/asset-qc.py assets/<name>.webm --kind state|action|outfit --json
 ## 7. 验收闸门（缺一不可）
 
 ```bash
-npm test          # 52/52（当前；别把数字写死，以实际全绿为准）
-npm run verify    # 156/156（当前；PLAYWRIGHT_PATH=/root/workspace/plugins/dsh-kb/node_modules/playwright）
+npm test          # 54/54（当前；别把数字写死，以实际全绿为准）
+npm run verify    # 157/157（当前；PLAYWRIGHT_PATH=/root/workspace/plugins/dsh-kb/node_modules/playwright）
 ```
 
 `npm run build` 之后再跑。客户端 bundle 是**按请求从磁盘读**的，刷新页面即可生效，**不用重启 DSH**；

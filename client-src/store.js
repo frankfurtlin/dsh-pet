@@ -45,10 +45,25 @@ const PET_DEFAULT_SETTINGS = {
   usageHigh: 88,
   bubbleSeconds: 8,
   sleepAfterMin: 5,
-  /** 常驻装扮：none | scarf | beret | glasses | headphones | flower | santa | bowtie | cape | backpack */
+  /** 常驻装扮：none | scarf | beret | glasses | headphones | santa | backpack */
   outfit: 'scarf',
   focusWorkMin: 25,
   focusBreakMin: 5,
+}
+
+/**
+ * 已下线的装扮（2026-12-18 用户要求去掉花环/领结/披风）。
+ *
+ * 老 localStorage 或旧导出备份里可能还存着这些 id；不收敛的话，菜单会直接
+ * 显示未知 id（如 "flower"），设置下拉也找不到选中项。加载与导入时都回落到
+ * 当前默认装扮，不需要等用户重新选一次。
+ */
+const PET_RETIRED_OUTFITS = new Set(['flower', 'bowtie', 'cape'])
+
+function petMigrateOutfit(settings) {
+  return PET_RETIRED_OUTFITS.has(settings.outfit)
+    ? { ...settings, outfit: PET_DEFAULT_SETTINGS.outfit }
+    : settings
 }
 
 
@@ -116,7 +131,9 @@ function petDayDiff(from, to) {
 function petCreateStore() {
   const listeners = new Set()
   const storedSettings = petReadJson(PET_SETTINGS_KEY)
-  let settings = petMigrateCharacterId({ ...PET_DEFAULT_SETTINGS, ...(storedSettings ?? {}) }, storedSettings)
+  let settings = petMigrateOutfit(
+    petMigrateCharacterId({ ...PET_DEFAULT_SETTINGS, ...(storedSettings ?? {}) }, storedSettings),
+  )
   let growth = {
     affinity: 0,
     pets: 0,
@@ -221,7 +238,7 @@ function petCreateStore() {
       if (!nextSettings || typeof nextSettings !== 'object' || !nextGrowth || typeof nextGrowth !== 'object') {
         return { ok: false, reason: 'invalid-shape' }
       }
-      settings = { ...PET_DEFAULT_SETTINGS, ...nextSettings }
+      settings = petMigrateOutfit({ ...PET_DEFAULT_SETTINGS, ...nextSettings })
       growth = { ...growth, ...nextGrowth }
       scheduleSave()
       emit()
