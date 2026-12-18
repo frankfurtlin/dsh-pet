@@ -45,7 +45,7 @@
 | 17 | glasses | celebrate | **done (2026-12-18)**；2026-12-18 即梦 Seedance 1.0 Fast 960²/60fps，301 帧 5.02s，复用 glasses-01.png 首帧；--fill-inner-green；QC 358px/60%/3.485，首尾差 11.36；即梦余 10 |
 | 18 | glasses | focus | **done (2026-12-19)**；即梦 Seedance 1.0 Fast（960²，复用 glasses-01-clean.png 首帧）；源片 5.02s，前 1.25s 轻微推进变焦（568→600px），--start 75 切后 226 帧 3.77s；--fill-inner-green 后逐帧纯绿 0；QC 393px/55%/0.745，首尾差 6.75；即梦余 30 |
 | 19 | headphones | idle | **done (2026-12-19)**；即梦 Seedream 5.5 首帧 headphones-01.png(4分) + Seedance 1.0 Fast 960²/60fps 5.02s(10分)；--fill-inner-green 大块内部绿挖透明（头梁与头顶之间）；QC 394px/56%/1.110，首尾差 12.17；即梦余 16 |
-| 20 | headphones | thinking | todo |
+| 20 | headphones | thinking | **blocked**；即梦 Seedance 1.0 Fast（复用 headphones-01.png 首帧，10 分）01:17 提交，普通队列停在 99% 31 分钟未出片；workspace https://jimeng.jianying.com/ai-tool/generate/?type=video&workspace=26599310696972 ；即梦余 6、LibTV 21<32，下轮先查该 workspace 是否出片/退款 |
 | 21 | headphones | sleep | todo |
 | 22 | headphones | alert | todo |
 | 23 | headphones | celebrate | todo |
