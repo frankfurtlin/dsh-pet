@@ -142,6 +142,9 @@ python3 scripts/video-to-webm.py --video /tmp/xxx.mp4 --action <name> \
   只从画面边界 flood fill 背景，内部绿缝不连通就会留下一条亮绿线。转码加 `--fill-inner-green`：
   只在前景（alpha>200）里识别纯绿残块，膨胀 2px 后 inpaint 再重新抠像，不改阈值、不碰外轮廓。
   `glasses:alert` 第一版就是这样修干净的（逐帧纯绿像素 0）。
+- **2026-12-19 补**：`--fill-inner-green` 现在区分大小：细缝（<500px，源片分辨率）仍 inpaint；
+  大块被轮廓包住的纯绿（如耳机头梁与头顶之间的绿幕洞）直接挖 alpha 透明并去边缘绿溢，
+  不能 inpaint 成假色。host 转头盔那条就靠它一次转干净（逐帧纯绿 0）。
 
 ## 4. 机读 QC（不许跳）
 

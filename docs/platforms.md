@@ -4,7 +4,7 @@
 
 | 顺序 | 平台 | 账号状态 | 余额 | 能不能出片 | 备注 |
 |---|---|---|---|---|---|
-| 1 | **即梦** `jimeng.jianying.com` | 已登录（布达佩斯） | **30 积分**（12-19 00:00 回补 +40 到 40；glasses:focus 00:02 提交扣 10 → 30） | ✅ 可用；**12-19 00:02 提交的 glasses:focus 约 8 分钟出片**（普通队列，960²/60fps，5.02s；源片前 1.25s 轻微推进变焦，`--start 75` 切后 3.77s）；12-18 12:01 提交那条 6 小时无成品未退款，12-19 00:00 重提即出（同一 workspace `26572131290380`，旧条目未退 10 分） | Seedance 1.0 Fast（10 分/条，960²/60fps）：绿幕最稳；**首帧图用 Seedream 5.5 图片生成，实测 4 积分/张**（1:1、1.5K）；左上「AI生成」+ 右下「即梦AI」两处水印都用 `--mask`；**下载落在 `/root/.dsh/webpilot/downloads/`**（不是 ~/Downloads）；12-18 抬爪贴近脸时手臂和脸之间会夹出内部纯绿缝，`key_green` 的边界 flood fill 抠不到，转码要加 `--fill-inner-green`（12-19 focus 也加了） |
+| 1 | **即梦** `jimeng.jianying.com` | 已登录（布达佩斯） | **16 积分**（12-19 00:00 回补 +40 到 40；glasses:focus 扣 10 → 30；00:52 Seedream 耳机首帧 -4 → 26；00:55 耳机 idle 视频 -10 → 16） | ✅ 可用；12-19 00:52 Seedream 5.5 出耳机首帧 `images/outfits/headphones-01.png`（约 1 分钟）、00:55 Seedance 1.0 Fast 出耳机 idle（约 9 分钟）均顺利 | Seedance 1.0 Fast（10 分/条，960²/60fps）：绿幕最稳；**首帧图用 Seedream 5.5 图片生成，实测 4 积分/张**（1:1、1.5K）；左上「AI生成」+ 右下「即梦AI」两处水印都用 `--mask`；**下载落在 `/root/.dsh/webpilot/downloads/`**（不是 ~/Downloads）；`--fill-inner-green` 2026-12-19 起对「大块内部绿」直接挖透明（耳机头梁与头顶之间 3 万 px 的洞），<500px 的细缝仍 inpaint（眼镜 alert 的抬爪缝不变） |
 | 2 | **可灵** `klingai.com` | 已登录 | 0 灵感值 | ❌ 额度 0 | 一条 50 灵感值；免费档已不给（12-13 实测 0） |
 | 3 | **TapNow** `app.tapnow.plus` | 已登录（N） | **140 Tapies**（12-17 09:00 签到巡查；旧域名已迁走） | ⚠️ 画布页空屏 | 首页/订阅页正常，`/canvas` 在无头 Chrome 里 10s 后仍全黑；账户菜单可读 Tapies/FREE/Agent；只有订阅页（¥53/月起） |
 | 4 | **LibTV**（走 CLI，见下） | 已注册（微信用户073276，非会员） | **21 积分**（12-18 09:00 签到巡查 +20；12-17 12:00 用 32 出 glasses:thinking 后余 1） | ⚠️ 仍不够下一条（12-17 已确认 Seedance 2.0 Mini 4s/480p = 32 分/条；签到日志里「21 够一条」与实际报价不符，以 32 为准） | 网页画布吃 2.5GB 会被 chrome-guard 杀，改走官方 `libtv` CLI（无头，不占浏览器内存）；输出 640×640/24fps、无水印 |
@@ -22,9 +22,11 @@
 - 即梦**上一轮已连续两次失败**、且 LibTV 余额 ≥32 时，直接用 LibTV（Seedance 2.0 Mini，32 积分）出同一条，别来回再试即梦；出完按 24fps 转码。
 - 按上表顺序试；遇到「未注册」的站**不要自己注册**（要手机号/微信，属于用户本人操作）。LibTV 已注册，12-18 09:00 巡查 21 分（仍不够 32 分的 Seedance 2.0 Mini）。
 - 12-19 00:00 轮：即梦回补 40 后，旧 workspace `26572131290380` 里 12-18 那条仍无成品/未退款；用「重新生成」
-  重提 `glasses:focus`（扣 10，余 30），约 8 分钟出片并下载，转码/QC/接线全过。下一轮 `headphones:idle`
-  需先出首帧 `images/outfits/headphones-01.png`（Seedream 5.5 约 4 分），再 Seedance 1.0 Fast 10 分；
-  即梦 30 够 1 条（首帧图若已有则更省）。LibTV 12-18 09:00 余 21（不够 32）。
+  重提 `glasses:focus`（扣 10，余 30），约 8 分钟出片并下载，转码/QC/接线全过。
+- 12-19 00:44 用户要求「有额度就继续生成」后，值守改为轮内连续做多条：00:52 Seedream 出
+  `images/outfits/headphones-01.png`（-4，余 26）；00:55 Seedance 出 `outfit:headphones:idle`
+  （-10，余 16），QC/接线/真机全过；下一条 `headphones:thinking` 可复用同一首帧（10 分），
+  余 16 够再做 1 条，做完余 6（不够下一条）。LibTV 12-18 09:00 余 21（不够 32）。
 - TapNow 画布空屏是**环境问题**（无头 Chrome 渲染不了它的 WebGPU 画布），不是账号问题；
   要救它得改 `chrome-slice.sh` 的启动参数（`--enable-unsafe-swiftshader` 之类），单独评估。
 - 素材质量优先级：**绿幕平涂 > 零水印 > 便宜**。MAGI-2 会把绿幕画成绿+紫块状纹理 → 抠不干净，

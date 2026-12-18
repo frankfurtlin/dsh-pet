@@ -65,22 +65,50 @@ def parse_masks(spec: str | None) -> list[tuple[int, int, int, int]]:
     return rects
 
 
-def fill_inner_green(bgr: np.ndarray, rgba: np.ndarray) -> np.ndarray:
-    """补掉被角色轮廓包住的纯绿残块（如抬爪时手臂和脸之间的窄缝）。
+INNER_HOLE_MIN = 500  # 源片分辨率下，>=500px 的内部纯绿视为「被轮廓包住的背景洞」，其余当细缝
 
-    `key_green` 只从画面边界 flood fill 背景，内部绿缝与外部背景不连通时会原样保留，
-    在白底/深色 UI 上就是一条刺眼的亮绿线。这里只认已经抠出的前景（alpha>200）里
-    仍满足纯绿 HSV 的像素，膨胀 2px 后用相邻角色色 inpaint，再重新抠像；不碰外轮廓，
-    也不改抠像阈值。输入 `rgba` 来自同帧 `v2c.key_green(bgr)`。
+
+def fill_inner_green(bgr: np.ndarray, rgba: np.ndarray) -> np.ndarray:
+    """处理被角色轮廓包住的纯绿区域。
+
+    `key_green` 只从画面边界 flood fill 背景，内部绿区与外部背景不连通时会原样保留：
+    - 细缝（如抬爪时手臂和脸之间的亮绿线，<= 几百 px）：膨胀 2px 后 inpaint 相邻角色色，
+      再重新抠像；不改阈值、不碰外轮廓。
+    - 大块（如耳机头梁与头顶之间被围住的绿幕洞，>= INNER_HOLE_MIN）：这不是「缝」，
+      是应该透出背景的洞；inpaint 会糊成一片假色。直接挖掉 alpha（边缘轻微外扩 + 去绿溢），
+      让它真正透明。
+    输入 `rgba` 来自同帧 `v2c.key_green(bgr)`。
     """
     hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
     hh, ss, vv = cv2.split(hsv)
     inner = ((hh >= 35) & (hh <= 95) & (ss > 150) & (vv > 80) & (rgba[..., 3] > 200)).astype(np.uint8)
     if not inner.any():
         return rgba
-    mask = cv2.dilate(inner, np.ones((5, 5), np.uint8)) * 255
-    patched = cv2.inpaint(bgr, mask, 3, cv2.INPAINT_TELEA)
-    return v2c.key_green(patched)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(inner, 8)
+    small = np.zeros_like(inner)
+    holes = []
+    for index in range(1, count):
+        if stats[index, cv2.CC_STAT_AREA] >= INNER_HOLE_MIN:
+            holes.append(index)
+        else:
+            small[labels == index] = 1
+
+    if small.any():
+        mask = cv2.dilate(small, np.ones((5, 5), np.uint8)) * 255
+        patched = cv2.inpaint(bgr, mask, 3, cv2.INPAINT_TELEA)
+        rgba = v2c.key_green(patched)
+
+    if holes:
+        hole = np.isin(labels, holes).astype(np.uint8)
+        hole_d = cv2.dilate(hole, np.ones((5, 5), np.uint8)).astype(bool)
+        rgba[..., 3][hole_d] = 0
+        # 洞边缘的去绿溢：把 G 压到 max(R,B) 附近，避免一圈绿边留在白底上
+        band = cv2.dilate(hole_d.astype(np.uint8), np.ones((7, 7), np.uint8)).astype(bool) & ~hole_d
+        band &= rgba[..., 3] > 0
+        rb = np.maximum(rgba[..., 0].astype(np.float32), rgba[..., 2].astype(np.float32))
+        green = rgba[..., 1].astype(np.float32)
+        rgba[..., 1] = np.clip(np.where(band, np.minimum(green, rb * 1.01), green), 0, 255).astype(np.uint8)
+    return rgba
 
 
 def load_frames(video: pathlib.Path, tmp: pathlib.Path, masks: list[tuple[int, int, int, int]], erode: int = 0, fill_green: bool = False) -> list[np.ndarray]:

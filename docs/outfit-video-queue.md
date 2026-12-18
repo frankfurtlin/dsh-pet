@@ -44,7 +44,12 @@
 | 16 | glasses | alert | **done (2026-12-18)**；2026-12-18 即梦 Seedance 1.0 Fast（960²，5.02s 源，--start 53 取 4.13s），复用 glasses-01.png；--fill-inner-green 去掉抬爪与脸颊间的内部绿缝；QC 394px/56%/1.298，首尾差 4.98；即梦余 20 |
 | 17 | glasses | celebrate | **done (2026-12-18)**；2026-12-18 即梦 Seedance 1.0 Fast 960²/60fps，301 帧 5.02s，复用 glasses-01.png 首帧；--fill-inner-green；QC 358px/60%/3.485，首尾差 11.36；即梦余 10 |
 | 18 | glasses | focus | **done (2026-12-19)**；即梦 Seedance 1.0 Fast（960²，复用 glasses-01-clean.png 首帧）；源片 5.02s，前 1.25s 轻微推进变焦（568→600px），--start 75 切后 226 帧 3.77s；--fill-inner-green 后逐帧纯绿 0；QC 393px/55%/0.745，首尾差 6.75；即梦余 30 |
-| 19–24 | headphones | idle…focus | todo |
+| 19 | headphones | idle | **done (2026-12-19)**；即梦 Seedream 5.5 首帧 headphones-01.png(4分) + Seedance 1.0 Fast 960²/60fps 5.02s(10分)；--fill-inner-green 大块内部绿挖透明（头梁与头顶之间）；QC 394px/56%/1.110，首尾差 12.17；即梦余 16 |
+| 20 | headphones | thinking | todo |
+| 21 | headphones | sleep | todo |
+| 22 | headphones | alert | todo |
+| 23 | headphones | celebrate | todo |
+| 24 | headphones | focus | todo |
 | 25–30 | santa | idle…focus | todo |
 | 31–36 | backpack | idle…focus | todo |
 

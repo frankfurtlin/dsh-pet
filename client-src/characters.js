@@ -740,6 +740,16 @@ const PET_OUTFIT_STATE_VIDEOS = {
     // 平均绝对差 0.745，透明 55%。
     focus: { url: '__DSH_PET_ASSET_OUTFIT_GLASSES_FOCUS__', seconds: 3.77 },
   },
+  // 2026-12-19 第四件装扮（头戴式耳机）开工：Seedream 5.5 用 ref-768 现出
+  // `images/outfits/headphones-01.png`（1536²，4 积分），再拿它当 Seedance 首帧。
+  headphones: {
+    // 2026-12-19 即梦 Seedance 1.0 Fast（960²/60fps，5.02s 源）。角点稳定（G 229±2），
+    // 角色高度 644–658/960 全程不漂（无变焦）。头梁与头顶之间被围住的绿幕洞
+    // 用 --fill-inner-green 的「大块内部绿挖透明」处理（<500px 的缝仍 inpaint）；
+    // 左上「AI生成」+ 右下「即梦AI」两处水印用 --mask 挖掉。
+    // 平均绝对差 1.110，透明 56%，角色高 394px（389–398），首尾差 12.17。
+    idle: { url: '__DSH_PET_ASSET_OUTFIT_HEADPHONES_IDLE__', seconds: 5.02 },
+  },
 }
 
 function petStateVideo(characterId, state) {
