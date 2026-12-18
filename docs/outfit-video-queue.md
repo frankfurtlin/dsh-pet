@@ -40,7 +40,7 @@
 | 15 | glasses | sleep | **done (2026-12-17)**；即梦 Seedance 1.0 Fast（960²，5.02s），复用 glasses-01.png 首帧；QC 390px/54%/1.012，首尾差 7.33；即梦余 16 |
 | 16 | glasses | alert | **done (2026-12-18)**；2026-12-18 即梦 Seedance 1.0 Fast（960²，5.02s 源，--start 53 取 4.13s），复用 glasses-01.png；--fill-inner-green 去掉抬爪与脸颊间的内部绿缝；QC 394px/56%/1.298，首尾差 4.98；即梦余 20 |
 | 17 | glasses | celebrate | **done (2026-12-18)**；2026-12-18 即梦 Seedance 1.0 Fast 960²/60fps，301 帧 5.02s，复用 glasses-01.png 首帧；--fill-inner-green；QC 358px/60%/3.485，首尾差 11.36；即梦余 10 |
-| 18 | glasses | focus | todo |
+| 18 | glasses | focus | **blocked**；即梦 Seedance 1.0 Fast（复用 glasses-01-clean.png 首帧，10 分）；12:01 提交，普通队列 30 分钟未出片（页面只显示首帧，无失败提示、未退款，余额 0）；按 12-18 止损规则收工，下轮先查该 workspace 是否已出片/退款：https://jimeng.jianying.com/ai-tool/generate/?type=video&workspace=26572131290380 |
 | 19–24 | headphones | idle…focus | todo |
 | 25–30 | flower | idle…focus | todo |
 | 31–36 | santa | idle…focus | todo |
