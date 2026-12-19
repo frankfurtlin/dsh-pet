@@ -46,7 +46,7 @@
 | 18 | glasses | focus | **done (2026-12-19)**；即梦 Seedance 1.0 Fast（960²，复用 glasses-01-clean.png 首帧）；源片 5.02s，前 1.25s 轻微推进变焦（568→600px），--start 75 切后 226 帧 3.77s；--fill-inner-green 后逐帧纯绿 0；QC 393px/55%/0.745，首尾差 6.75；即梦余 30 |
 | 19 | headphones | idle | **done (2026-12-19)**；即梦 Seedream 5.5 首帧 headphones-01.png(4分) + Seedance 1.0 Fast 960²/60fps 5.02s(10分)；--fill-inner-green 大块内部绿挖透明（头梁与头顶之间）；QC 394px/56%/1.110，首尾差 12.17；即梦余 16 |
 | 20 | headphones | thinking | **done (2026-12-20)**；2026-12-20 即梦 Seedance 1.0 Fast（960²/60fps，复用 headphones-01.png 首帧，10 积分，余额 40→30）；12-19 慢队列 workspace 26599310696972 无成品未退款；00:02 重提一次出片，--fill-inner-green，301 帧 5.02s；QC ok 394px/57%/0.576；首尾差 14.61；接线+gate 全绿 |
-| 21 | headphones | sleep | todo |
+| 21 | headphones | sleep | **done (2026-12-20)**；2026-12-20 即梦 Seedance 1.0 Fast（960²/60fps，复用 headphones-01.png 首帧）；第一版背景渗紫报废（角点 G 225→45），第二版加「只能保持纯绿色，不要变成紫/蓝/灰」出片正常（G 231–247 稳）；--fill-inner-green；QC ok 349px(342–397)/54%/1.026/5.02s，首尾差 8.93；即梦余 10 |
 | 22 | headphones | alert | todo |
 | 23 | headphones | celebrate | todo |
 | 24 | headphones | focus | todo |

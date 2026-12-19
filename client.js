@@ -769,6 +769,11 @@ const PET_OUTFIT_STATE_VIDEOS = {
     // 12-19 那条慢队列无成品未退款，12-20 00:00 回补后重提一次出片；角点稳定、无变焦；
     // --fill-inner-green 处理头梁内大块绿洞；QC 394px / 57% 透明 / 平均绝对差 0.576 / 5.02s。
     thinking: { url: '/pet/assets/outfit-headphones-thinking.webm', seconds: 5.02 },
+    // 2026-12-20 即梦 Seedance 1.0 Fast（960²/60fps，5.02s，复用 headphones-01.png 首帧）。
+    // 第一版背景从绿渗出成紫灰渐变（角点 (18,225,12)→(189,45,201)）整条报废；第二版
+    // 提示词加「只能保持纯绿色，不要变成紫色、蓝色、灰色」后角点全程 G 231–247 稳定；
+    // --fill-inner-green；QC 349px（342–397）/ 54% 透明 / 平均绝对差 1.026 / 5.02s；首尾差 8.93。
+    sleep: { url: '/pet/assets/outfit-headphones-sleep.webm', seconds: 5.02 },
   },
 }
 
