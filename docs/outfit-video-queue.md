@@ -47,8 +47,8 @@
 | 19 | headphones | idle | **done (2026-12-19)**；即梦 Seedream 5.5 首帧 headphones-01.png(4分) + Seedance 1.0 Fast 960²/60fps 5.02s(10分)；--fill-inner-green 大块内部绿挖透明（头梁与头顶之间）；QC 394px/56%/1.110，首尾差 12.17；即梦余 16 |
 | 20 | headphones | thinking | **done (2026-12-20)**；2026-12-20 即梦 Seedance 1.0 Fast（960²/60fps，复用 headphones-01.png 首帧，10 积分，余额 40→30）；12-19 慢队列 workspace 26599310696972 无成品未退款；00:02 重提一次出片，--fill-inner-green，301 帧 5.02s；QC ok 394px/57%/0.576；首尾差 14.61；接线+gate 全绿 |
 | 21 | headphones | sleep | **done (2026-12-20)**；2026-12-20 即梦 Seedance 1.0 Fast（960²/60fps，复用 headphones-01.png 首帧）；第一版背景渗紫报废（角点 G 225→45），第二版加「只能保持纯绿色，不要变成紫/蓝/灰」出片正常（G 231–247 稳）；--fill-inner-green；QC ok 349px(342–397)/54%/1.026/5.02s，首尾差 8.93；即梦余 10 |
-| 22 | headphones | alert | todo |
-| 23 | headphones | celebrate | todo |
+| 22 | headphones | alert | **done (2026-12-20)**；2026-12-20 即梦 Seedance 1.0 Fast（960²/60fps，复用 headphones-01.png 首帧，10 积分，余额 10→0）；角点全程 G 228–242 稳无变焦；--fill-inner-green；QC ok 392px(383–397)/56%/2.284/5.02s，首尾差 13.80；接线+gate 全绿 |
+| 23 | headphones | celebrate | **blocked**；12-20 00:00 回补 40 已用尽（thinking 10 + sleep 20 + alert 10，余 0）；即梦下次 12-21 00:00 回补；LibTV 21<32（每日 +20 当日过期，攒不到 32），可灵 0、海螺 0，其余不可用（万相 12 风格不一致、清影 400 走形、秒哒 Turbo 穿模/Omni 404、TapNow 画布空屏、VidMuse 503） |
 | 24 | headphones | focus | todo |
 | 25–30 | santa | idle…focus | todo |
 | 31–36 | backpack | idle…focus | todo |

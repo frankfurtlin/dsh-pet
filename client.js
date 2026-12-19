@@ -774,6 +774,11 @@ const PET_OUTFIT_STATE_VIDEOS = {
     // 提示词加「只能保持纯绿色，不要变成紫色、蓝色、灰色」后角点全程 G 231–247 稳定；
     // --fill-inner-green；QC 349px（342–397）/ 54% 透明 / 平均绝对差 1.026 / 5.02s；首尾差 8.93。
     sleep: { url: '/pet/assets/outfit-headphones-sleep.webm', seconds: 5.02 },
+    // 2026-12-20 即梦 Seedance 1.0 Fast（960²/60fps，5.02s，复用 headphones-01.png 首帧）。
+    // 角点全程纯绿稳定（G 228–242），无变焦（角色高 383–397 稳定）；--fill-inner-green；
+    // 左上「AI生成」+ 右下「即梦AI」--mask；QC 392px / 56% 透明 / 平均绝对差 2.284 / 5.02s；
+    // 首尾差 13.80（与已验收 celebrate/thinking 同档）。
+    alert: { url: '/pet/assets/outfit-headphones-alert.webm', seconds: 5.02 },
   },
 }
 
