@@ -184,11 +184,15 @@ python3 scripts/asset-qc.py assets/<name>.webm --kind state|action|outfit --json
 ## 7. 验收闸门（缺一不可）
 
 ```bash
-npm test          # 54/54（当前；别把数字写死，以实际全绿为准）
-npm run verify    # 157/157（当前；PLAYWRIGHT_PATH=/root/workspace/plugins/dsh-kb/node_modules/playwright）
+npm run gate      # 推荐：一个 scope 里跑完 build + test + verify（pet-gate.slice，MemoryMax=2G）
 ```
 
-`npm run build` 之后再跑。客户端 bundle 是**按请求从磁盘读**的，刷新页面即可生效，**不用重启 DSH**；
+`npm run build` / `npm test` / `npm run verify` 单独跑时也已各自进 `pet-gate.slice`
+（`scripts/isolated.sh`），别手工把 Playwright 或构建塞回 dsh 服务的 cgroup——它只有 3G
+MemoryMax，2026-12-19 00:00 值守就在 verify 期间被顶到 anon 2417MB。当前 `tests 55/55`、
+`verify 157/157`（以实际全绿为准）。跑 gate 时浏览器会在几十秒内被 chrome-guard 迁进
+chrome.slice，这是预期，不影响验证。
+客户端 bundle 是**按请求从磁盘读**的，刷新页面即可生效，**不用重启 DSH**；
 只有 host 半（`lib/*.mjs`、路由）改动才要重启。
 
 然后刷新 http://127.0.0.1:3080 ，肉眼确认新素材真的播出来了（状态切到对应态、动作点右键菜单）。

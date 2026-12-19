@@ -749,6 +749,10 @@ const PET_OUTFIT_STATE_VIDEOS = {
     // 左上「AI生成」+ 右下「即梦AI」两处水印用 --mask 挖掉。
     // 平均绝对差 1.110，透明 56%，角色高 394px（389–398），首尾差 12.17。
     idle: { url: '__DSH_PET_ASSET_OUTFIT_HEADPHONES_IDLE__', seconds: 5.02 },
+    // 2026-12-20 即梦 Seedance 1.0 Fast（960²/60fps，5.02s，复用 headphones-01.png 首帧）。
+    // 12-19 那条慢队列无成品未退款，12-20 00:00 回补后重提一次出片；角点稳定、无变焦；
+    // --fill-inner-green 处理头梁内大块绿洞；QC 394px / 57% 透明 / 平均绝对差 0.576 / 5.02s。
+    thinking: { url: '__DSH_PET_ASSET_OUTFIT_HEADPHONES_THINKING__', seconds: 5.02 },
   },
 }
 

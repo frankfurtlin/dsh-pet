@@ -138,7 +138,7 @@ PY
    `__DSH_PET_ASSET_STATE_FOCUS__` → `assets/state_focus.webm` 或 `assets/state-focus.webm`
    （构建时把占位符小写、下划线换连字符两种写法都找一遍）。所以只要 `assets/state-<状态>.webm`
    已经在磁盘上、且单文件 ≤768KB，写占位符就能过；文件不在会直接构不过并报「素材缺失」。
-2. `npm run build` → `npm test` → `npm run verify`（浏览器验收，151 项，必须全绿）。
+2. `npm run gate`（独立 slice 里跑 build + test + verify；浏览器验收必须全绿）。
 3. `git commit`（只提交素材与状态表；`images/` 已在 .gitignore 里）。
 4. 更新 `docs/state-video-progress.md` 的对应行。
 

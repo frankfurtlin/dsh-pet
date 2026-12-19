@@ -45,7 +45,7 @@
 | 17 | glasses | celebrate | **done (2026-12-18)**；2026-12-18 即梦 Seedance 1.0 Fast 960²/60fps，301 帧 5.02s，复用 glasses-01.png 首帧；--fill-inner-green；QC 358px/60%/3.485，首尾差 11.36；即梦余 10 |
 | 18 | glasses | focus | **done (2026-12-19)**；即梦 Seedance 1.0 Fast（960²，复用 glasses-01-clean.png 首帧）；源片 5.02s，前 1.25s 轻微推进变焦（568→600px），--start 75 切后 226 帧 3.77s；--fill-inner-green 后逐帧纯绿 0；QC 393px/55%/0.745，首尾差 6.75；即梦余 30 |
 | 19 | headphones | idle | **done (2026-12-19)**；即梦 Seedream 5.5 首帧 headphones-01.png(4分) + Seedance 1.0 Fast 960²/60fps 5.02s(10分)；--fill-inner-green 大块内部绿挖透明（头梁与头顶之间）；QC 394px/56%/1.110，首尾差 12.17；即梦余 16 |
-| 20 | headphones | thinking | **blocked**；12-19 18:00 复查 workspace 26599310696972：仍只有首帧、无成品/下载/退款（详情 960×960、24fps、生成时间 01:16、消耗 10；积分用量 12-19 01:16 -10「已完成」，获得仅 00:00 +40、无失败返还；余额 6）；LibTV 页面 21（<32；每日+20 当日 23:59 过期，攒不到 32），可灵 0、海螺 0，其余平台不可用（万相 12 风格不一致、清影 400 走形、秒哒 Turbo 眼镜穿模、TapNow 画布空屏）。下轮 12-20 00:00 即梦回补 40 后重提本条 |
+| 20 | headphones | thinking | **done (2026-12-20)**；2026-12-20 即梦 Seedance 1.0 Fast（960²/60fps，复用 headphones-01.png 首帧，10 积分，余额 40→30）；12-19 慢队列 workspace 26599310696972 无成品未退款；00:02 重提一次出片，--fill-inner-green，301 帧 5.02s；QC ok 394px/57%/0.576；首尾差 14.61；接线+gate 全绿 |
 | 21 | headphones | sleep | todo |
 | 22 | headphones | alert | todo |
 | 23 | headphones | celebrate | todo |

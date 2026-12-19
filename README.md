@@ -114,7 +114,7 @@ Acceptance reports, screenshots and JSON results live under `docs/verification/p
 
 ## Contributing
 
-Run `npm run build`, `npm run check` and `npm test` before sending a patch; for visible changes also run `npm run verify` (Playwright and a real Chromium). One change per commit, Conventional Commits.
+Run `npm run build`, `npm run check` and `npm test` before sending a patch; for visible changes also run `npm run gate` — it runs build + test + verify inside a single `pet-gate.slice` scope so the local Playwright Chromium stays out of DSH's 3G memory cgroup. The individual `npm run build` / `npm test` / `npm run verify` scripts use `scripts/isolated.sh` and are isolated as well. One change per commit, Conventional Commits.
 
 ## License
 

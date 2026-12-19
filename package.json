@@ -38,9 +38,10 @@
     "README.md"
   ],
   "scripts": {
-    "build": "node scripts/build.mjs",
+    "build": "bash scripts/isolated.sh node scripts/build.mjs",
     "check": "node scripts/build.mjs --check",
-    "test": "node --test test/*.test.mjs",
-    "verify": "node scripts/verify-ui.mjs"
+    "test": "bash scripts/isolated.sh node --test test/*.test.mjs",
+    "verify": "PLAYWRIGHT_PATH=${PLAYWRIGHT_PATH:-/root/workspace/plugins/dsh-kb/node_modules/playwright} bash scripts/isolated.sh node scripts/verify-ui.mjs",
+    "gate": "bash scripts/gate.sh"
   }
 }

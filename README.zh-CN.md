@@ -384,7 +384,11 @@ npm run build     # client-src/*.js + styles/pet.css → client.js
 npm run check     # 校验 client.js 与源码一致（构建产物被手改过会失败）
 npm test          # 单元测试（node --test，无需浏览器）
 npm run verify    # 浏览器验收（Playwright + 真 Chromium）
+npm run gate      # build + test + verify 一起在 pet-gate.slice 里跑（防本地浏览器/构建算进 dsh cgroup）
 ```
+
+`npm run build` / `npm test` / `npm run verify` 都会经 `scripts/isolated.sh` 进 `pet-gate.slice`；
+`npm run gate` 把三步合在同一个临时 scope 里跑。
 
 目录：
 
