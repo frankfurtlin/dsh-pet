@@ -48,9 +48,9 @@
 | 20 | headphones | thinking | **done (2026-12-20)**；2026-12-20 即梦 Seedance 1.0 Fast（960²/60fps，复用 headphones-01.png 首帧，10 积分，余额 40→30）；12-19 慢队列 workspace 26599310696972 无成品未退款；00:02 重提一次出片，--fill-inner-green，301 帧 5.02s；QC ok 394px/57%/0.576；首尾差 14.61；接线+gate 全绿 |
 | 21 | headphones | sleep | **done (2026-12-20)**；2026-12-20 即梦 Seedance 1.0 Fast（960²/60fps，复用 headphones-01.png 首帧）；第一版背景渗紫报废（角点 G 225→45），第二版加「只能保持纯绿色，不要变成紫/蓝/灰」出片正常（G 231–247 稳）；--fill-inner-green；QC ok 349px(342–397)/54%/1.026/5.02s，首尾差 8.93；即梦余 10 |
 | 22 | headphones | alert | **done (2026-12-20)**；2026-12-20 即梦 Seedance 1.0 Fast（960²/60fps，复用 headphones-01.png 首帧，10 积分，余额 10→0）；角点全程 G 228–242 稳无变焦；--fill-inner-green；QC ok 392px(383–397)/56%/2.284/5.02s，首尾差 13.80；接线+gate 全绿 |
-| 23 | headphones | celebrate | **blocked**；慢队列：12-21 00:02 提交即梦 Seedance 1.0 Fast（10分，余40→30），到 00:32 满30分钟仍只有首帧、无成品/失败/退款；workspace https://jimeng.jianying.com/ai-tool/generate/?type=video&workspace=26636879272716，已等30分钟。下轮先查该 workspace 是否出片/退款 |
-| 24 | headphones | focus | **blocked**；慢队列：12-21 00:35 提交即梦 Seedance 1.0 Fast（10分，余30→20），到 01:06 满30分钟仍只有首帧、无成品/失败/退款；workspace https://jimeng.jianying.com/ai-tool/generate/?type=video&workspace=26632469407500，已等31分钟。本轮不再等/不重提 |
-| 25 | santa | idle | **blocked**；慢队列：12-21 01:12 提交即梦 Seedance 1.0 Fast（10分，余12→2；首帧 santa-01.png 01:07 已出，4分），到 01:43 满30分钟仍只有首帧、无成品/失败/退款；workspace https://jimeng.jianying.com/ai-tool/generate/?type=video&workspace=26631729705996，已等31分钟。本轮不再等/不重提 |
+| 23 | headphones | celebrate | **blocked**；慢队列复查：12-21 06:00 查 workspace 26636879272716 仍只有首帧、无成品/失败/退款（12-21 00:02 提交 Seedance 1.0 Fast，10分，满30分钟止损）；即梦余 2(<10)、LibTV 21(<32)，本轮无可用平台 |
+| 24 | headphones | focus | **blocked**；慢队列复查：12-21 06:00 查 workspace 26632469407500 仍只有首帧、无成品/失败/退款（12-21 00:35 提交 Seedance 1.0 Fast，10分，满30分钟止损）；即梦余 2(<10)、LibTV 21(<32)，本轮无可用平台 |
+| 25 | santa | idle | **blocked**；慢队列复查：12-21 06:00 查 workspace 26631729705996 仍只有首帧、无成品/失败/退款（12-21 01:12 提交 Seedance 1.0 Fast，10分，首帧 santa-01.png，满30分钟止损）；即梦余 2(<10)、LibTV 21(<32)，本轮无可用平台 |
 | 26 | santa | thinking | todo |
 | 27 | santa | sleep | todo |
 | 28 | santa | alert | todo |
