@@ -789,6 +789,14 @@ const PET_OUTFIT_STATE_VIDEOS = {
     // QC 393px（389–398）/ 56% 透明 / 平均绝对差 1.923 / 首尾差 5.58。
     focus: { url: '/pet/assets/outfit-headphones-focus.webm', seconds: 5.02 },
   },
+  // 2026-12-21 第五件装扮（圣诞帽）首帧 `images/outfits/santa-01.png`（Seedream 5.5，4 积分）已出，
+  // 2026-12-22 即梦 Seedance 1.0 Fast 从该首帧出第一条（idle）。
+  santa: {
+    // 2026-12-22 即梦 Seedance 1.0 Fast（960²/60fps，5.02s，复用 santa-01.png 首帧）。
+    // 角点全程稳（G 183 左右）；--fill-inner-green；QC 392px（390–397）/ 56% 透明 /
+    // 平均绝对差 0.765 / 首尾差 10.87。
+    idle: { url: '/pet/assets/outfit-santa-idle.webm', seconds: 5.02 },
+  },
 }
 
 function petStateVideo(characterId, state) {
