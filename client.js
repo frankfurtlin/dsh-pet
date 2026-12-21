@@ -796,6 +796,12 @@ const PET_OUTFIT_STATE_VIDEOS = {
     // 角点全程稳（G 183 左右）；--fill-inner-green；QC 392px（390–397）/ 56% 透明 /
     // 平均绝对差 0.765 / 首尾差 10.87。
     idle: { url: '/pet/assets/outfit-santa-idle.webm', seconds: 5.02 },
+    // 2026-12-22 即梦 Seedance 1.0 Fast（960²/60fps，复用 santa-01.png 首帧；01:12 提交的
+    // 慢队列条目在 01:45 之后补出成品，12-22 06:00 轮下载）。源片 5.02s，全段首尾差 18.3，
+    // --start 24 --frames 260 切到 4.33s 后首尾差 5.84；角点 G 182–186 全程稳、无变焦；
+    // --fill-inner-green 处理前爪贴近脸颊的绿缝；QC 393px（390–397）/ 56% 透明 /
+    // 平均绝对差 0.920 / 4.33s。
+    thinking: { url: '/pet/assets/outfit-santa-thinking.webm', seconds: 4.33 },
   },
 }
 
