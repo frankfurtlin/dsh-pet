@@ -779,6 +779,11 @@ const PET_OUTFIT_STATE_VIDEOS = {
     // 左上「AI生成」+ 右下「即梦AI」--mask；QC 392px / 56% 透明 / 平均绝对差 2.284 / 5.02s；
     // 首尾差 13.80（与已验收 celebrate/thinking 同档）。
     alert: { url: '/pet/assets/outfit-headphones-alert.webm', seconds: 5.02 },
+    // 2026-12-22 即梦 Seedance 1.0 Fast（960²/60fps，复用 headphones-01.png 首帧）。
+    // 源片末 0.8s 头转向侧面会让循环跳回正脸，--frames 260 切到 4.33s 后首尾差 9.43；
+    // 角点 G 198–204 全程稳、无变焦；--fill-inner-green 处理头梁内绿洞；
+    // QC 377px（346–393）/ 59% 透明 / 平均绝对差 6.552 / 4.33s。
+    celebrate: { url: '/pet/assets/outfit-headphones-celebrate.webm', seconds: 4.33 },
   },
 }
 
