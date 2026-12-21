@@ -51,8 +51,8 @@
 | 23 | headphones | celebrate | **done (2026-12-22)**；2026-12-22 即梦 Seedance 1.0 Fast（960²/60fps，10分）重提一次出片；--frames 260 切到 4.33s（源片末段转头，首尾差 15.0→9.43），--fill-inner-green；QC 377px/59%/6.552/4.33s；gate 55/55、verify 157/157 |
 | 24 | headphones | focus | **done (2026-12-22)**；2026-12-22 即梦 Seedance 1.0 Fast（960²/60fps，10分）重提一次出片；5.02s，--fill-inner-green；QC 393px(389–398)/56%/1.923/5.02s，首尾差 5.58；gate 55/55、verify 157/157 |
 | 25 | santa | idle | **done (2026-12-22)**；2026-12-22 即梦 Seedance 1.0 Fast（960²/60fps，10分）重提一次出片；5.02s，--fill-inner-green；QC 392px(390–397)/56%/0.765/5.02s，首尾差 10.87；gate 55/55、verify 157/157 |
-| 26 | santa | thinking | **blocked**；本轮无可用平台：即梦 2(<10)、LibTV 21(<32)，其余站均不可用；等 12-22 00:00 即梦回补 40 后处理 |
-| 27 | santa | sleep | todo |
+| 26 | santa | thinking | **blocked**；12-22 01:12 在 workspace 26631729705996 新提交 Seedance 1.0 Fast（10分，首帧 santa-01.png，1:1/720P/5s，prompt 思考），满 30 分钟仍只有首帧、无成品/下载/失败/退款；即梦余 0，下轮先查该 workspace 是否出片/退款 |
+| 27 | santa | sleep | **blocked**；12-22 01:43 无可用额度：即梦 0(<10)、LibTV 21(<32)，其余站均不可用；等 12-23 00:00 回补 |
 | 28 | santa | alert | todo |
 | 29 | santa | celebrate | todo |
 | 30 | santa | focus | todo |
