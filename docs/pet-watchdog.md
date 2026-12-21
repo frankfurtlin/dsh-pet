@@ -12,6 +12,25 @@
 看下一条，够额度就继续，别做一条就等下一轮。免费额度有限（可灵 66/天≈1 条，即梦 10–40 积分/天），
 所以单条仍要守住慢队列止损和「默认只生成一版」，别把额度耗在返工上。
 
+## 每轮开局必读（2026-12-21 起，定时 prompt 只留摘要）
+
+新会话没有上文记忆。开始前读三样：
+
+1. `python3 scripts/asset-queue.py next --json`（带 `source:line`，按行号去读条目里的提示词与要求）。
+2. `docs/platforms.md` 的余额表 + 最新 `/root/logs/checkin/<日期>.md`；两者不一致时以时间更新的为准，开工前把差异同步回 `platforms.md`。
+3. 最新 `/root/logs/pet-watchdog/<日期>.md`（今天没有就看昨天）：上轮做到哪、各站剩多少、还剩几条。
+
+被反馈同一类问题两次以上时，先归类根因再动手（见 `~/.agents/AGENTS.md`）。队列里只保留六件装扮
+（scarf、beret、glasses、headphones、santa、backpack）；花环/领结/披风已移除，以队列文件为准。
+
+## 无人值守会话的浏览器约定
+
+- **不要用 `webpilot_eval`**：定时会话没人看批准框，会等约 60 秒后被拒。
+- 看视频/画布/必须肉眼确认的内容：`webpilot_screenshot` + `read_image`；余额与页面文字优先 `webpilot_snapshot` / 正文。
+- 按文字点不到时照常传 `text`（插件会做全文兜底扫描）；用坐标点击时看结果里的 `hit`，确认那一刻命中了哪个元素。
+- 需要扫码/验证码/人工确认：`webpilot_ask_human`；不替用户勾选协议或「去 AI 水印」，不点购买/充值/开通/升级。
+- 页面被弹层盖住先等它消失或重开，别硬点；慢队列每 10 分钟看一次进度即可，不要连续刷。
+
 ## 轮次循环与结束条件（2026-12-19 起）
 
 定时任务每次唤醒算一轮，**一轮不是一条**。只要还有可用额度/平台，就按队列顺序连续做：
@@ -73,6 +92,7 @@ python3 scripts/asset-queue.py next --skip-blocked --json   # 某条 blocked 后
 - 动作：见 `docs/state-video-progress.md` 的完成判据。
 - 装扮：**先出「戴着它的绿幕首帧」**（图片模型，约 1 积分），拿这张当视频首帧；
   装扮描述在 `docs/outfit-video-queue.md` 的表里。产物 `images/outfits/<装扮>-ref.jpg`（已 gitignore）。
+  首帧图在 `images/outfits/<装扮>-01.png`；已出过（或已有可复用版本）就别重画，一张 4 积分。
 
 下载到的源片放 `/tmp/pet-<id>-<date>.mp4`，别入库。
 
@@ -207,7 +227,7 @@ python3 scripts/asset-queue.py mark <id> --status done --note "即梦 Seedance 1
 - 改完 `git add -A && git commit -m "feat(pet): <素材> 到位"`（**永不 push**）；
 - 在 `/root/logs/pet-watchdog/YYYYMMDD.md` 追加一行：做了什么、用的哪个站、配额剩多少、QC 数字；
 - **每做完一条都走完 §8，再回到 §0 看下一条；有可用额度就继续，不要做完一条就停。**
-- 本轮真正结束时，给用户 3–5 行汇报：本轮做了哪几条、各用的哪个站、共花多少积分/余额剩多少、剩多少条、下一轮预计做什么。
+- 本轮真正结束时，给用户 3–5 行汇报：本轮做了哪几条、各用的哪个站、共花多少积分/余额剩多少、剩多少条、下一轮预计做什么；**写清本轮实际耗时、用了几版/生成了几条，方便用户发现又拖长**。
 
 ## 什么时候停
 
