@@ -54,7 +54,7 @@
 | 26 | santa | thinking | **done (2026-12-22)**；即梦 Seedance 1.0 Fast；12-22 01:12 提交的慢队列条目在 01:45 后补出成品，06:00 轮从 workspace 26631729705996 下载；源片 960²/60fps/5.02s，--start 24 --frames 260 切到 4.33s（全段首尾差 18.3→5.84）；--fill-inner-green；QC 393px（390–397）/56%/平均绝对差 0.920；1 版 |
 | 27 | santa | sleep | **done (2026-12-23)**；2026-12-23 即梦 Seedance 1.0 Fast（960²/60fps/5.02s，10分，复用 santa-01.png 首帧）；--fill-inner-green；QC 381px(361–397)/56%/平均绝对差0.924/5.02s；首尾差 12.01；1 版；gate 55/55、verify 157/157 |
 | 28 | santa | alert | **done (2026-12-23)**；2026-12-23 即梦 Seedance 1.0 Fast（960²/60fps，5.02s 源，10分，复用 santa-01.png 首帧）；--start 58 --frames 221 切到 3.68s（首尾差 19.77→10.08）；--fill-inner-green；QC 386px(376–397)/57%/平均绝对差1.818/3.68s；1 版；gate 55/55、verify 157/157 |
-| 29 | santa | celebrate | **blocked**；12-22 12:00 无可用额度：即梦 0(<10，12-23 00:00 回补)、LibTV 21(<32)，其余站均不可用；等回补 |
+| 29 | santa | celebrate | **done (2026-12-23)**；2026-12-23 即梦 Seedance 1.0 Fast（960²/60fps，5.02s 源，10分，复用 santa-01.png 首帧）；--start 67 --frames 232 切到 3.87s（首尾差 16.78→13.01）；--fill-inner-green；QC 378px(358–396)/58%/平均绝对差3.841/3.87s；1 版；gate 55/55、verify 157/157 |
 | 30 | santa | focus | **blocked**；12-22 18:00 无可用额度：即梦 0(<10，12-23 00:00 回补)、LibTV 21(<32)，其余站均不可用；等回补 |
 | 31–36 | backpack | idle…focus | todo |
 

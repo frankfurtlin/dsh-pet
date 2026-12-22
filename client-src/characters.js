@@ -795,6 +795,11 @@ const PET_OUTFIT_STATE_VIDEOS = {
     // 角点 G 183–191 稳、无变焦；--fill-inner-green；QC 386px（376–397）/ 57% /
     // 平均绝对差 1.818 / 3.68s。
     alert: { url: '__DSH_PET_ASSET_OUTFIT_SANTA_ALERT__', seconds: 3.68 },
+    // 2026-12-23 即梦 Seedance 1.0 Fast（960²/60fps，复用 santa-01.png 首帧）。
+    // 全段 5.02s 首尾差 16.78，--start 67 --frames 232 切到 3.87s 后首尾差 13.01；
+    // 角点 G 183–191 稳、无变焦；--fill-inner-green；QC 378px（358–396）/ 58% /
+    // 平均绝对差 3.841 / 3.87s。
+    celebrate: { url: '__DSH_PET_ASSET_OUTFIT_SANTA_CELEBRATE__', seconds: 3.87 },
   },
 }
 
