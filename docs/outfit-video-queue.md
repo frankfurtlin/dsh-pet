@@ -55,7 +55,7 @@
 | 27 | santa | sleep | **done (2026-12-23)**；2026-12-23 即梦 Seedance 1.0 Fast（960²/60fps/5.02s，10分，复用 santa-01.png 首帧）；--fill-inner-green；QC 381px(361–397)/56%/平均绝对差0.924/5.02s；首尾差 12.01；1 版；gate 55/55、verify 157/157 |
 | 28 | santa | alert | **done (2026-12-23)**；2026-12-23 即梦 Seedance 1.0 Fast（960²/60fps，5.02s 源，10分，复用 santa-01.png 首帧）；--start 58 --frames 221 切到 3.68s（首尾差 19.77→10.08）；--fill-inner-green；QC 386px(376–397)/57%/平均绝对差1.818/3.68s；1 版；gate 55/55、verify 157/157 |
 | 29 | santa | celebrate | **done (2026-12-23)**；2026-12-23 即梦 Seedance 1.0 Fast（960²/60fps，5.02s 源，10分，复用 santa-01.png 首帧）；--start 67 --frames 232 切到 3.87s（首尾差 16.78→13.01）；--fill-inner-green；QC 378px(358–396)/58%/平均绝对差3.841/3.87s；1 版；gate 55/55、verify 157/157 |
-| 30 | santa | focus | **blocked**；2026-12-23 01:25 提交（即梦 Seedance 1.0 Fast/720P/5s，10分，复用 santa-01.png 首帧，workspace 26631729705996）；至 01:55 满30分钟页面仍显示 49% 生成中，卡片只有首帧，无成品/下载/失败/退款；余额 0（12-24 00:00 回补），LibTV 21(<32)、可灵0、海螺0等其余站不可用；下轮先查该 workspace |
+| 30 | santa | focus | **done (2026-12-23)**；2026-12-23 06:00 慢队列复查已补出成品并下载验收（即梦 Seedance 1.0 Fast，960²/60fps/5.02s，1 版，角点稳无变焦，--fill-inner-green；QC 393px(388–398)/55%/0.742/5.02s，首尾差 3.06，未切）；balance 0 |
 | 31–36 | backpack | idle…focus | todo |
 
 ## 每件装扮的三步流程
