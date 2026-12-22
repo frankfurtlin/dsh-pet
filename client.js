@@ -802,6 +802,10 @@ const PET_OUTFIT_STATE_VIDEOS = {
     // --fill-inner-green 处理前爪贴近脸颊的绿缝；QC 393px（390–397）/ 56% 透明 /
     // 平均绝对差 0.920 / 4.33s。
     thinking: { url: '/pet/assets/outfit-santa-thinking.webm', seconds: 4.33 },
+    // 2026-12-23 即梦 Seedance 1.0 Fast（960²/60fps，5.02s，复用 santa-01.png 首帧）。
+    // 角点全程稳（G 179–187）；--fill-inner-green；QC 381px（361–397，打哈欠/点头伏身）/
+    // 56% 透明 / 平均绝对差 0.924 / 首尾差 12.01。
+    sleep: { url: '/pet/assets/outfit-santa-sleep.webm', seconds: 5.02 },
   },
 }
 
