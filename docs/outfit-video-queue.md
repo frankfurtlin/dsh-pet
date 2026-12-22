@@ -56,7 +56,12 @@
 | 28 | santa | alert | **done (2026-12-23)**；2026-12-23 即梦 Seedance 1.0 Fast（960²/60fps，5.02s 源，10分，复用 santa-01.png 首帧）；--start 58 --frames 221 切到 3.68s（首尾差 19.77→10.08）；--fill-inner-green；QC 386px(376–397)/57%/平均绝对差1.818/3.68s；1 版；gate 55/55、verify 157/157 |
 | 29 | santa | celebrate | **done (2026-12-23)**；2026-12-23 即梦 Seedance 1.0 Fast（960²/60fps，5.02s 源，10分，复用 santa-01.png 首帧）；--start 67 --frames 232 切到 3.87s（首尾差 16.78→13.01）；--fill-inner-green；QC 378px(358–396)/58%/平均绝对差3.841/3.87s；1 版；gate 55/55、verify 157/157 |
 | 30 | santa | focus | **done (2026-12-23)**；2026-12-23 06:00 慢队列复查已补出成品并下载验收（即梦 Seedance 1.0 Fast，960²/60fps/5.02s，1 版，角点稳无变焦，--fill-inner-green；QC 393px(388–398)/55%/0.742/5.02s，首尾差 3.06，未切）；balance 0 |
-| 31–36 | backpack | idle…focus | todo |
+| 31 | backpack | idle | **blocked**；2026-12-23 06:10 无可用额度：即梦 0（12-24 00:00 回补 40）、LibTV 21(<32)、可灵 0、海螺 0，其余站不可用 |
+| 32 | backpack | thinking | todo |
+| 33 | backpack | sleep | todo |
+| 34 | backpack | alert | todo |
+| 35 | backpack | celebrate | todo |
+| 36 | backpack | focus | todo |
 
 ## 每件装扮的三步流程
 
