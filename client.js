@@ -806,6 +806,11 @@ const PET_OUTFIT_STATE_VIDEOS = {
     // 角点全程稳（G 179–187）；--fill-inner-green；QC 381px（361–397，打哈欠/点头伏身）/
     // 56% 透明 / 平均绝对差 0.924 / 首尾差 12.01。
     sleep: { url: '/pet/assets/outfit-santa-sleep.webm', seconds: 5.02 },
+    // 2026-12-23 即梦 Seedance 1.0 Fast（960²/60fps，复用 santa-01.png 首帧）。
+    // 全段 5.02s 首尾差 19.77，--start 58 --frames 221 切到 3.68s 后首尾差 10.08；
+    // 角点 G 183–191 稳、无变焦；--fill-inner-green；QC 386px（376–397）/ 57% /
+    // 平均绝对差 1.818 / 3.68s。
+    alert: { url: '/pet/assets/outfit-santa-alert.webm', seconds: 3.68 },
   },
 }
 
