@@ -806,6 +806,17 @@ const PET_OUTFIT_STATE_VIDEOS = {
     // QC 393px（388–398）/ 55% 透明 / 平均绝对差 0.742 / 5.02s。
     focus: { url: '__DSH_PET_ASSET_OUTFIT_SANTA_FOCUS__', seconds: 5.02 },
   },
+  // 2026-12-24 第六件装扮（蓝色小书包）开工：首帧 `images/outfits/backpack-01.png`
+  // 换成 Seedream 5.5 重画的正面版（4 积分；12-21 的 3/4 侧身旧版留 backpack-01-side.png），
+  // 再拿它当 Seedance 1.0 Fast 的首帧。首条 idle 两版各 10 分均报废（背景泛黄 / 角色走形），
+  // 本轮额度用完，待重出；这里先登记已验收的 thinking。
+  backpack: {
+    // 2026-12-24 即梦 Seedance 1.0 Fast（960²/60fps，5.02s 源，复用正面 backpack-01.png 首帧）：
+    // 角点 (69,202,29) → 全程 (63,203,23) 稳（无泛黄/变暗）；--fill-inner-green；
+    // 全段首尾差 19.6，--start 52 --frames 249 切到 4.15s 后 5.76；QC 387px（380–396）/
+    // 51% 透明 / 平均绝对差 0.903 / 4.15s；白底拼图无绿缝/黑边/穿模。
+    thinking: { url: '__DSH_PET_ASSET_OUTFIT_BACKPACK_THINKING__', seconds: 4.15 },
+  },
 }
 
 function petStateVideo(characterId, state) {

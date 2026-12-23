@@ -56,8 +56,8 @@
 | 28 | santa | alert | **done (2026-12-23)**；2026-12-23 即梦 Seedance 1.0 Fast（960²/60fps，5.02s 源，10分，复用 santa-01.png 首帧）；--start 58 --frames 221 切到 3.68s（首尾差 19.77→10.08）；--fill-inner-green；QC 386px(376–397)/57%/平均绝对差1.818/3.68s；1 版；gate 55/55、verify 157/157 |
 | 29 | santa | celebrate | **done (2026-12-23)**；2026-12-23 即梦 Seedance 1.0 Fast（960²/60fps，5.02s 源，10分，复用 santa-01.png 首帧）；--start 67 --frames 232 切到 3.87s（首尾差 16.78→13.01）；--fill-inner-green；QC 378px(358–396)/58%/平均绝对差3.841/3.87s；1 版；gate 55/55、verify 157/157 |
 | 30 | santa | focus | **done (2026-12-23)**；2026-12-23 06:00 慢队列复查已补出成品并下载验收（即梦 Seedance 1.0 Fast，960²/60fps/5.02s，1 版，角点稳无变焦，--fill-inner-green；QC 393px(388–398)/55%/0.742/5.02s，首尾差 3.06，未切）；balance 0 |
-| 31 | backpack | idle | **blocked**；2026-12-23 06:10 无可用额度：即梦 0（12-24 00:00 回补 40）、LibTV 21(<32)、可灵 0、海螺 0，其余站不可用 |
-| 32 | backpack | thinking | **blocked**；2026-12-23 12:00 无可用额度：即梦 0（12-24 00:00 回补 40）、LibTV 21(<32)、可灵 0、海螺 0，其余站不可用 |
+| 31 | backpack | idle | **needs-reshoot**；2026-12-24 00:00 轮：Seedream 5.5 重画正面首帧 backpack-01.png（4 分，旧 3/4 侧身留 backup）；视频第 1 版 10 分背景 0→2s 由绿渐黄（角点 (73,196,31)→(202,144,28)）报废；第 2 版 10 分背景稳定但 0.5s 起角色变仓鼠脸/长胡须（身份走形）报废；两版均不可后处理，已用满每条第 2 版上限，待下轮重出（负向颜色只约束背景、不要列角色自身颜色） |
+| 32 | backpack | thinking | **done (2026-12-24)**；2026-12-24 00:00 轮：即梦 Seedance 1.0 Fast（960²/60fps/5.02s 源，10 分，复用重画的正面 backpack-01.png 首帧）；角点全程稳；--fill-inner-green；--start 52 --frames 249 切到 4.15s（首尾差 19.6→5.76）；QC 387px(380–396)/51%/平均绝对差0.903/4.15s；1 版；gate 55/55、verify 157/157 |
 | 33 | backpack | sleep | **blocked**；2026-12-23 18:00 无可用额度：即梦 0（12-24 00:00 回补 40）、LibTV 21(<32)、可灵 0、海螺 0，其余站不可用 |
 | 34 | backpack | alert | todo |
 | 35 | backpack | celebrate | todo |
