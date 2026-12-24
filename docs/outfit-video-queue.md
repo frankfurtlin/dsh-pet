@@ -60,7 +60,7 @@
 | 32 | backpack | thinking | **done (2026-12-24)**；2026-12-24 00:00 轮：即梦 Seedance 1.0 Fast（960²/60fps/5.02s 源，10 分，复用重画的正面 backpack-01.png 首帧）；角点全程稳；--fill-inner-green；--start 52 --frames 249 切到 4.15s（首尾差 19.6→5.76）；QC 387px(380–396)/51%/平均绝对差0.903/4.15s；1 版；gate 55/55、verify 157/157 |
 | 33 | backpack | sleep | **done (2026-12-25)**；即梦 Seedance 1.0 Fast（960²/60fps，源 5.02s，复用正面 backpack-01.png 首帧；01:21 提交的慢队列 06:00 复查已出片，1 版）；角点 (69,204,27)→(64,205,22) 稳、--fill-inner-green；未切 301 帧 5.02s；QC 392px(350–397)/53%/平均绝对差 0.824；白底无绿缝/黑边/穿模；gate 157/157、真机通过 |
 | 34 | backpack | alert | **done (2026-12-25)**；即梦 Seedance 1.0 Fast（960²/60fps，源 5.02s，复用正面 backpack-01.png 首帧；06:06 提交、06:20 出片，1 版）；角点 (69,202,29)→(65,204,24) 稳、--fill-inner-green；全段首尾差 18.0，--start 9 --frames 240 切到 4.00s 后 12.48；QC 393px(384–398)/54%/平均绝对差 1.160；白底无绿缝/黑边/穿模；gate 157/157、真机通过 |
-| 35 | backpack | celebrate | todo |
+| 35 | backpack | celebrate | **done (2026-12-25)**；即梦 Seedance 1.0 Fast（960²/60fps，源 5.02s，复用正面 backpack-01.png 首帧；06:37 提交、06:50 出片，1 版）；角点 (68,202,29)→(63,204,24) 稳、--fill-inner-green；原片蹦跳并集 690px，--fit-height 358（缩放 0.603）完整放进画布；全段 301 帧 5.02s、首尾差 5.35；QC 342px(316–360)/64%/平均绝对差 3.460；白底无绿缝/黑边/穿模，起跳/拍手/回正都在；gate 157/157、真机通过 |
 | 36 | backpack | focus | todo |
 
 ## 每件装扮的三步流程

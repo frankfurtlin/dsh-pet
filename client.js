@@ -825,7 +825,7 @@ const PET_OUTFIT_STATE_VIDEOS = {
   // 2026-12-24 第六件装扮（蓝色小书包）开工：首帧 `images/outfits/backpack-01.png`
   // 换成 Seedream 5.5 重画的正面版（4 积分；12-21 的 3/4 侧身旧版留 backpack-01-side.png），
   // 再拿它当 Seedance 1.0 Fast 的首帧。首条 idle 前两版各 10 分均报废（背景泛黄 / 角色走形），
-  // 12-25 第 3 版通过；这里登记已验收的 idle / thinking / sleep / alert。
+  // 12-25 第 3 版通过；这里登记已验收的 idle / thinking / sleep / alert / celebrate。
   backpack: {
     // 2026-12-25 即梦 Seedance 1.0 Fast（960²/60fps，5.02s 源，复用正面 backpack-01.png 首帧）：
     // 第 3 版重出 idle（前两版报废：背景泛黄 / 0.5s 起角色走形）；提示词把颜色负向只约束
@@ -843,6 +843,12 @@ const PET_OUTFIT_STATE_VIDEOS = {
     // 全段首尾差 18.0，--start 9 --frames 240 切到 4.00s 后 12.48；QC 393px（384–398）/
     // 54% 透明 / 平均绝对差 1.160 / 4.00s；白底拼图无绿缝/黑边/穿模。
     alert: { url: '/pet/assets/outfit-backpack-alert.webm', seconds: 4.0 },
+    // 2026-12-25 即梦 Seedance 1.0 Fast（960²/60fps，5.02s 源，复用正面 backpack-01.png 首帧）：
+    // 06:37 提交、06:50 出片；角点 (68,202,29) → (63,204,24) 稳；--fill-inner-green；
+    // 原片蹦跳的上下位移很大（并集 690px，按 396 定标会裁脚），改 --fit-height 358（缩放 0.603）
+    // 把并集 416px 完整放进画布；全段 301 帧 5.02s，首尾差 5.35；QC 342px（316–360）/
+    // 64% 透明 / 平均绝对差 3.460；白底拼图无绿缝/黑边/穿模，起跳/拍手/回正都在。
+    celebrate: { url: '/pet/assets/outfit-backpack-celebrate.webm', seconds: 5.02 },
     // 2026-12-24 即梦 Seedance 1.0 Fast（960²/60fps，5.02s 源，复用正面 backpack-01.png 首帧）：
     // 角点 (69,202,29) → 全程 (63,203,23) 稳（无泛黄/变暗）；--fill-inner-green；
     // 全段首尾差 19.6，--start 52 --frames 249 切到 4.15s 后 5.76；QC 387px（380–396）/
