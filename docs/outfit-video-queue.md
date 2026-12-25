@@ -1,5 +1,17 @@
 # 装扮素材：六件 × 六状态（36 条）生成队列
 
+> **2026-12-25 11:35：队列全部完成（36/36 装扮 + 6/6 状态 = 42/42）**。最后一条 `backpack:focus`
+> 由 TapNow（Seedance 2.0 Mini，1:1/480p/5s，30 Tapies）出片，QC + 真机通过。
+> 定时任务「噜噜素材值守」已暂停。
+>
+> 2026-12-25 起规则：提示词统一用 `python3 scripts/watchdog-prompt.py --outfit <装扮> --state <状态> [--platform jimeng|tapnow]`；
+> 慢队列用 `pending`（`asset-queue.py next` 先复查 pending，等的时候 `--skip-pending`）；
+> 余额只读 `/root/logs/checkin/latest.json`。详见 `docs/pet-watchdog.md`。
+
+> 2026-12-25：TapNow 已接入值守（邮箱号 L，出完 focus 后余 88 Tapies，30 Tapies/条；绿幕状态素材
+> 实测 QC 通过，详见 `docs/platforms.md` 与 `docs/pet-watchdog.md` §1「TapNow 操作」）。
+> TapNow 用前先跑 `scripts/clean-first-frame.py` 清掉首帧两角的即梦水印。
+
 > 2026-12-18：按用户要求去掉花环（flower）、领结（bowtie）、小披风（cape）三件装扮，
 > 装扮层、样式、素材队列与本手册里的相关条目一并移除；队列从 54 条缩到 36 条，序号已重排。
 
@@ -61,7 +73,7 @@
 | 33 | backpack | sleep | **done (2026-12-25)**；即梦 Seedance 1.0 Fast（960²/60fps，源 5.02s，复用正面 backpack-01.png 首帧；01:21 提交的慢队列 06:00 复查已出片，1 版）；角点 (69,204,27)→(64,205,22) 稳、--fill-inner-green；未切 301 帧 5.02s；QC 392px(350–397)/53%/平均绝对差 0.824；白底无绿缝/黑边/穿模；gate 157/157、真机通过 |
 | 34 | backpack | alert | **done (2026-12-25)**；即梦 Seedance 1.0 Fast（960²/60fps，源 5.02s，复用正面 backpack-01.png 首帧；06:06 提交、06:20 出片，1 版）；角点 (69,202,29)→(65,204,24) 稳、--fill-inner-green；全段首尾差 18.0，--start 9 --frames 240 切到 4.00s 后 12.48；QC 393px(384–398)/54%/平均绝对差 1.160；白底无绿缝/黑边/穿模；gate 157/157、真机通过 |
 | 35 | backpack | celebrate | **done (2026-12-25)**；即梦 Seedance 1.0 Fast（960²/60fps，源 5.02s，复用正面 backpack-01.png 首帧；06:37 提交、06:50 出片，1 版）；角点 (68,202,29)→(63,204,24) 稳、--fill-inner-green；原片蹦跳并集 690px，--fit-height 358（缩放 0.603）完整放进画布；全段 301 帧 5.02s、首尾差 5.35；QC 342px(316–360)/64%/平均绝对差 3.460；白底无绿缝/黑边/穿模，起跳/拍手/回正都在；gate 157/157、真机通过 |
-| 36 | backpack | focus | **blocked**；2026-12-25 06:00 轮：即梦 **0 积分**（12-26 00:00 回补 40）；LibTV 21(<32)、可灵 0、海螺 0；TapNow 163 Tapies 但图生视频非绿幕/不适合本素材；万相 12 风格不一致、清影 200 走形、秒哒 Turbo 穿模/Omni 404 —— 无可用平台，等下轮回补后先做本条 |
+| 36 | backpack | focus | **done (2026-12-25)**；2026-12-25 TapNow Seedance 2.0 Mini（1:1/480p/5s，30 Tapies；清角后的 backpack-01 作首帧；640×640/24fps；--fps 24 --erode 1 --fill-inner-green 无水印）；QC ok 397px/52%/平均绝对差 0.542/5.04s，首尾差 3.62；真机 focus+backpack 播放确认 |
 
 ## 每件装扮的三步流程
 
@@ -87,8 +99,9 @@
 
 **第 2 步：用它当首帧，跑六个状态**（每状态 1 条 5s）
 
-提示词直接复用 `docs/state-video-runbook.md` 里「五、各状态的提示词」的动作段，
-前缀换成「首帧中这只<装扮>的水豚保持完全不变…」。
+提示词用 `python3 scripts/watchdog-prompt.py --outfit <装扮> --state <状态>` 生成（即梦版）；
+TapNow 加 `--platform tapnow`（会带首帧/Seedance 2.0 Mini 指令）。不要临场手拼，脚本里固化了
+身份/绿幕/镜头约束和验证过的动作段（`docs/state-video-runbook.md` §五 是同一份数据的说明）。
 
 **第 3 步：后处理 + 接线**
 

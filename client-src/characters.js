@@ -838,6 +838,12 @@ const PET_OUTFIT_STATE_VIDEOS = {
     // 全段首尾差 19.6，--start 52 --frames 249 切到 4.15s 后 5.76；QC 387px（380–396）/
     // 51% 透明 / 平均绝对差 0.903 / 4.15s；白底拼图无绿缝/黑边/穿模。
     thinking: { url: '__DSH_PET_ASSET_OUTFIT_BACKPACK_THINKING__', seconds: 4.15 },
+    // 2026-12-25 TapNow（Seedance 2.0 Mini / 1:1 / 480p / 5s，30 Tapies；640×640/24fps 源，
+    // 首帧是清掉两角即梦水印后的 backpack-01）。提示词「专心盯着正前方，眉头微微皱起…」，
+    // TapNow 自带的细眉线正好符合 focus 表情；--fps 24 --erode 1 --fill-inner-green（无水印，不用 --mask）；
+    // 全段 121 帧 5.04s，首尾差 3.62；QC 397px（395–399）/ 52% 透明 / 平均绝对差 0.542 / 5.04s；
+    // 白底拼图无绿缝/黑边/穿模。余额 121→88 Tapies。
+    focus: { url: '__DSH_PET_ASSET_OUTFIT_BACKPACK_FOCUS__', seconds: 5.04 },
   },
 }
 
