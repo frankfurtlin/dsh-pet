@@ -125,3 +125,32 @@ test('next --skip-blocked：跳过 blocked 条目继续本轮，全部 blocked �
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('pending：next 先复查 pending，--skip-pending 继续本轮别的；pending 不算 blocked', () => {
+  const root = makeRepo()
+  try {
+    run(root, ['mark', 'outfit:beret:focus', '--status', 'pending', '--note', 'workspace=test 等出片'])
+    const first = JSON.parse(run(root, ['next', '--json']))
+    assert.equal(first.id, 'outfit:beret:focus', 'pending 优先于更靠前的 todo')
+    assert.equal(first.status, 'pending')
+    assert.equal(first.pending, 1)
+    assert.equal(first.blocked, 0)
+    const skipped = JSON.parse(run(root, ['next', '--skip-pending', '--json']))
+    assert.equal(skipped.id, 'outfit:scarf:thinking', '跳过 pending 后回到正常优先级')
+    const skipBlocked = JSON.parse(run(root, ['next', '--skip-blocked', '--json']))
+    assert.equal(skipBlocked.id, 'outfit:beret:focus', '--skip-blocked 不跳过 pending')
+    for (const id of [
+      'outfit:scarf:thinking',
+      'outfit:beret:idle', 'outfit:beret:thinking', 'outfit:beret:sleep',
+      'outfit:beret:alert', 'outfit:beret:celebrate',
+    ]) {
+      run(root, ['mark', id, '--status', 'blocked'])
+    }
+    const exhausted = JSON.parse(run(root, ['next', '--skip-blocked', '--skip-pending', '--json']))
+    assert.equal(exhausted.exhausted, true)
+    assert.equal(exhausted.blocked, 6)
+    assert.equal(exhausted.pending, 1)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

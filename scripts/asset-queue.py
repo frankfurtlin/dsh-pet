@@ -55,6 +55,8 @@ def status_of(cell: str) -> str:
         return "done"
     if text.startswith("needs-reshoot") or text.startswith("need-reshoot"):
         return "needs-reshoot"
+    if text.startswith("pending"):
+        return "pending"
     if text.startswith("blocked"):
         return "blocked"
     return "todo"
@@ -149,34 +151,45 @@ def cmd_list(root: Path, as_json: bool) -> int:
     return 0
 
 
-def cmd_next(root: Path, as_json: bool, skip_blocked: bool = False) -> int:
+def cmd_next(root: Path, as_json: bool, skip_blocked: bool = False, skip_pending: bool = False) -> int:
     items = [item for item in load(root) if item["status"] != "done"]
     if not items:
         print(json.dumps({"done": True, "message": "队列全部完成，可以删掉值守任务"}, ensure_ascii=False))
         return 0
     blocked = sum(1 for item in items if item["status"] == "blocked")
-    candidates = [item for item in items if not (skip_blocked and item["status"] == "blocked")]
+    pending = sum(1 for item in items if item["status"] == "pending")
+    candidates = [
+        item for item in items
+        if not (skip_blocked and item["status"] == "blocked")
+        and not (skip_pending and item["status"] == "pending")
+    ]
     if not candidates:
         payload = {
             "done": False,
             "exhausted": True,
             "remaining": len(items),
             "blocked": blocked,
-            "message": f"剩余 {len(items)} 条全部是 blocked，本轮没有可继续的条目",
+            "pending": pending,
+            "message": f"剩余 {len(items)} 条全部是 blocked/pending，本轮没有可继续的条目",
         }
         if as_json:
             print(json.dumps(payload, ensure_ascii=False, indent=2))
         else:
             print(payload["message"])
         return 0
-    # 状态视频优先（只有 1 条 focus 是真缺），其次按队列序号；needs-reshoot 排在同级前面
-    candidates.sort(key=lambda item: (item["priority"], 0 if item["status"] == "needs-reshoot" else 1))
+    # pending 先处理（复查上轮提交的慢队列，不要重复提交）；其余按队列序号，
+    # needs-reshoot 排在同级前面。状态视频 priority 1–6，装扮 100+。
+    candidates.sort(key=lambda item: (
+        0 if item["status"] == "pending" else 1,
+        item["priority"],
+        0 if item["status"] == "needs-reshoot" else 1,
+    ))
     item = candidates[0]
-    item = {**item, "remaining": len(items), "blocked": blocked, "done": False}
+    item = {**item, "remaining": len(items), "blocked": blocked, "pending": pending, "done": False}
     if as_json:
         print(json.dumps(item, ensure_ascii=False, indent=2))
     else:
-        print(f"下一条：{item['id']}（{item['status']}，剩 {item['remaining']} 条，blocked {blocked}）→ {item['source']}:{item['line']}")
+        print(f"下一条：{item['id']}（{item['status']}，剩 {item['remaining']} 条，blocked {blocked}，pending {pending}）→ {item['source']}:{item['line']}")
     return 0
 
 
@@ -267,16 +280,17 @@ def main() -> int:
         sp.add_argument("--json", action="store_true")
         if name == "next":
             sp.add_argument("--skip-blocked", action="store_true", help="跳过 blocked 条目，本轮继续找可做的下一条")
+            sp.add_argument("--skip-pending", action="store_true", help="跳过已提交等出片的 pending 条目，本轮继续找别的")
     mp = sub.add_parser("mark")
     mp.add_argument("item")
-    mp.add_argument("--status", default="done", choices=["done", "todo", "needs-reshoot", "blocked"])
+    mp.add_argument("--status", default="done", choices=["done", "todo", "needs-reshoot", "pending", "blocked"])
     mp.add_argument("--note", default="")
     args = ap.parse_args()
 
     if args.cmd == "list":
         return cmd_list(root, args.json)
     if args.cmd == "next":
-        return cmd_next(root, args.json, args.skip_blocked)
+        return cmd_next(root, args.json, args.skip_blocked, args.skip_pending)
     return cmd_mark(root, args.item, args.status, args.note)
 
 
