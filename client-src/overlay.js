@@ -837,7 +837,7 @@ function petCreateOverlay(deps) {
     const settings = store.getSettings()
     store.bump('pets', 1)
     const leveled = store.addAffinity(1)
-    react('happy')
+    playAction('pat', { silent: true, say: false })
     sound.play('pet')
     // 只在没有正事要提醒时说话，免得把「待审批」气泡顶掉
     if (state.facts.pending + state.facts.unread === 0) {
@@ -865,9 +865,9 @@ function petCreateOverlay(deps) {
   const doFeed = () => {
     store.bump('feeds', 1)
     const leveled = store.addAffinity(3)
+    playAction('feed', { silent: true, say: false })
     sound.play('feed')
     showBubble(t('feedDone', { n: 3 }), { seconds: 4 })
-    react('happy')
     if (leveled) onLevelUp()
     state.lastActivity = Date.now()
   }

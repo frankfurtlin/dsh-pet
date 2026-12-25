@@ -762,14 +762,35 @@ async function main() {
   const posB = await page.evaluate(() => getComputedStyle(document.querySelector('.dsh-pet-sprite')).backgroundPosition)
   check(WIDTHS[0].width, 'idle 动画在换帧（background-position 变化）', posA !== posB, `${posA} → ${posB}`)
 
-  // 点一下：反应态应切到 wave
+  // 点一下：摸摸现在走专属 pat 动作视频（2026-12-25 由 CSS 爱心改成 3D 视频）
   await page.locator('[data-dsh-pet] .dsh-pet-figure').first().click()
   await page.waitForTimeout(420)
-  const afterPoke = await page.evaluate(() => ({
-    action: document.querySelector('.dsh-pet-sprite')?.getAttribute('data-action'),
-    state: document.querySelector('[data-dsh-pet]')?.getAttribute('data-state'),
-  }))
-  check(WIDTHS[0].width, '摸头时噜噜播 wave 动作', afterPoke.action === 'wave', `data-action=${afterPoke.action} data-state=${afterPoke.state}`)
+  const afterPoke = await page.evaluate(() => {
+    const root = document.querySelector('[data-dsh-pet]')
+    const element = root.querySelector('.dsh-pet-sprite')
+    const video = root.querySelector('.dsh-pet-video')
+    return {
+      action: element?.getAttribute('data-action'),
+      state: root?.getAttribute('data-state'),
+      clip: root?.getAttribute('data-clip-active'),
+      videoSrc: video?.currentSrc ?? video?.getAttribute('src') ?? '',
+      videoDisplay: video ? getComputedStyle(video).display : null,
+      visible: element ? getComputedStyle(element).visibility : '',
+      stateVideo: root?.hasAttribute('data-state-video') ?? null,
+    }
+  })
+  check(
+    WIDTHS[0].width,
+    '摸头时噜噜播 pat 动作视频',
+    afterPoke.clip === 'video' && afterPoke.videoDisplay === 'block' && /\/pet\/assets\/anim-pat\.webm/.test(afterPoke.videoSrc),
+    JSON.stringify(afterPoke),
+  )
+  check(
+    WIDTHS[0].width,
+    'pat 动作期间图集让位（不跨行）',
+    afterPoke.visible === 'hidden' && afterPoke.stateVideo === false,
+    JSON.stringify({ visible: afterPoke.visible, stateVideo: afterPoke.stateVideo }),
+  )
 
   // 量真实输出：先开采样，再点两下（第一下解锁 AudioContext，第二下出声）
   const sampling = page.evaluate(async () => {
@@ -803,7 +824,12 @@ async function main() {
     `peak=${loudness.peak.toFixed(3)} 采样 ${loudness.samples} 帧（旧实现约 0.15）`,
   )
 
-  await page.waitForTimeout(1200)
+  // pat 视频长 2.52s：量完音效后等它收尾，再验状态视频接管、注视让位
+  await page.waitForFunction(
+    () => !document.querySelector('[data-dsh-pet]')?.hasAttribute('data-clip-active'),
+    { timeout: 6000 },
+  ).catch(() => {})
+  await page.waitForTimeout(250)
 
   // ── 16 向注视：指针方向 → 图集行 9–10 的某一格 ────────────────────────
   const petCenter = await page.evaluate(() => {
@@ -952,6 +978,42 @@ async function main() {
   await page.locator('[data-dsh-pet] .dsh-pet-menu-item', { hasText: /摸摸|Pet|Pat/ }).first().click()
   await page.waitForTimeout(300)
   check(WIDTHS[0].width, '右上角菜单点「摸摸」能触发（可点区域没被裁）', (await page.evaluate(() => document.querySelector('[data-dsh-pet]')?.getAttribute('data-bubble'))) === 'show')
+  const patAction = await page.evaluate(() => {
+    const root = document.querySelector('[data-dsh-pet]')
+    const video = root?.querySelector('.dsh-pet-video')
+    return {
+      clip: root?.getAttribute('data-clip-active'),
+      src: video?.currentSrc ?? video?.getAttribute('src') ?? '',
+      paused: video?.paused ?? null,
+      display: video ? getComputedStyle(video).display : null,
+    }
+  })
+  check(
+    WIDTHS[0].width,
+    '「摸摸」播放专属 pat 动作视频',
+    patAction.clip === 'video' && patAction.display === 'block' && patAction.paused === false && /\/pet\/assets\/anim-pat\.webm/.test(patAction.src),
+    JSON.stringify(patAction),
+  )
+
+  await openMenuAt()
+  await page.locator('[data-dsh-pet] .dsh-pet-menu-item', { hasText: /喂食|Feed/ }).first().click()
+  await page.waitForTimeout(300)
+  const feedAction = await page.evaluate(() => {
+    const root = document.querySelector('[data-dsh-pet]')
+    const video = root?.querySelector('.dsh-pet-video')
+    return {
+      clip: root?.getAttribute('data-clip-active'),
+      src: video?.currentSrc ?? video?.getAttribute('src') ?? '',
+      paused: video?.paused ?? null,
+      display: video ? getComputedStyle(video).display : null,
+    }
+  })
+  check(
+    WIDTHS[0].width,
+    '「喂食」播放专属 feed 动作视频',
+    feedAction.clip === 'video' && feedAction.display === 'block' && feedAction.paused === false && /\/pet\/assets\/anim-feed\.webm/.test(feedAction.src),
+    JSON.stringify(feedAction),
+  )
 
   await placePet(null, 'right')
   const bottomRightMenu = await openMenuAt()

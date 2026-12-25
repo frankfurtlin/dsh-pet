@@ -147,6 +147,30 @@ const PET_ACTIONS = [
     label: { zh: '蹦跶', en: 'Hop' },
     say: { zh: '嘿！', en: 'Hey!' },
   },
+  // 摸摸 / 喂食是有独立菜单入口的互动动作（doPet / doFeed），不在动作菜单里重复出现；
+  // 仍登记在 PET_ACTIONS 里，playAction 才能复用视频层、时长定时器和气泡逻辑。
+  {
+    id: 'pat', prop: null, arms: 'shy',
+    category: 'fun',
+    hidden: true,
+    effect: 'shy',
+    seconds: 2.52,
+    sound: 'pet',
+    fx: null,
+    label: { zh: '摸摸', en: 'Pet' },
+    say: { zh: '好舒服～', en: 'That feels nice~' },
+  },
+  {
+    id: 'feed', prop: null, arms: 'eat',
+    category: 'fun',
+    hidden: true,
+    effect: 'chew',
+    seconds: 2.52,
+    sound: 'chew',
+    fx: null,
+    label: { zh: '喂食', en: 'Feed' },
+    say: { zh: '好吃！', en: 'Yum!' },
+  },
 ]
 
 /** 空闲时自己表演的池子（不带台词的轻动作，避免打扰）。 */
@@ -173,7 +197,7 @@ function petActionCategories() {
 }
 
 function petActionsByCategory(category) {
-  return PET_ACTIONS.filter((action) => action.category === category)
+  return PET_ACTIONS.filter((action) => action.category === category && !action.hidden)
 }
 
 /** 随机挑一个空闲表演（注入 rand 便于测试）。 */

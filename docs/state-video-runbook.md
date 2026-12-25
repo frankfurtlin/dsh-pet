@@ -174,7 +174,7 @@ PY
 
 ## 五之二、动作素材（一次性动画，跟状态循环不同）
 
-动作素材是 `assets/anim-*.webm`：点一下播一次，1–2 秒，播完切回状态视频。它**不循环**，所以没有接缝问题，但有两个额外的坑：
+动作素材是 `assets/anim-*.webm`：点一下播一次，1–2.6 秒，播完切回状态视频。它**不循环**，所以没有接缝问题，但有两个额外的坑：
 
 **要点 1：必须回到起始姿态。** 提示词里要明确要求「做完动作回到正面站好」，否则播完切回状态视频会看到角色跳一下。合格的片子首帧和末帧都该是站立正面。
 
@@ -186,16 +186,30 @@ PY
 |---|---|
 | `spin` 转圈 | 原地慢慢转一整圈，身体和衣服一起转，最后回到正面站好，不要扭曲身体。 |
 | `roll` 打滚 | 侧身躺下，就地滚一圈（身体保持完整、不要拉长），然后自己站起来回到正面。 |
+| `pat` 摸摸 | `噜噜开心地眯起眼睛、笑起来，头轻轻向一侧歪，再慢慢直回来，身体跟着轻轻左右摇晃，两只小爪子举到胸前，像被摸头一样很享受；动作结束后回到正面站好。` |
+| `feed` 喂食 | `噜噜低头看见面前一根带绿叶的小胡萝卜，眼睛亮起来，开心地用两只小爪子捧起胡萝卜，张大嘴咬一口，眯起眼睛嚼嚼嚼，露出满足的笑容，最后开心地回到正面站好。` |
+
+`pat` / `feed` 是 2026-12-25 补的互动动作（用户反馈原来的「摸摸/喂食」只有爱心+下压，太丑）：由右键顶部菜单入口
+（`doPet` / `doFeed`）触发，**不在动作菜单里重复出现**——`PET_ACTIONS` 里标 `hidden: true`，
+`petActionsByCategory` 和设置页过滤 hidden；`playAction` 仍能按 id 用视频层。
+两条都用 TapNow Seedance 2.0 Mini 出 5s（`ref-768.jpg` 首帧），整段首尾都是站立正面；为了收进动作窗口，
+源片 24fps 用 `--fps 48` 按 2× 播放（121 帧 = 2.52s，不截首尾），QC 过：
+`pat` 397px / 54% 透明 / 平均绝对差 2.02 / 2.52s；`feed` 388px / 57% 透明 / 平均绝对差 2.833 / 2.52s。源片：
+`/tmp/pet-pat-20261225.mp4`、`/tmp/pet-feed-20261225.mp4`（源片不入库）。
+`feed` **不要加 `--fill-inner-green`**：胡萝卜的绿叶会被当成「内部绿洞」抠掉，胸口/肚子出现透明洞；
+不加时绿叶保留，只有两腿之间的绿背景被正常抠掉。`pat` 没有绿色道具，照常用 `--fill-inner-green`。
 
 出片后切成动作窗口（**先看清动作发生在第几帧**，用 `--start` / `--frames` 只保留「起手 → 完成」那一段）：
 
 ```bash
-python3 scripts/video-to-webm.py --video /tmp/<name>.mp4 --action anim-<动作> \
+python3 scripts/video-to-webm.py --video /tmp/<name>.mp4 --action <动作> \
     --fps 24 --crf 34 --erode 1 --mask "700,840,240,100" \
     --start 30 --frames 40 --out assets/anim-<动作>.webm
 ```
 
-接线：`client-src/characters.js` 的 `PET_ACTIONS` 里改 `url`（占位符 `__DSH_PET_ASSET_ANIM_<动作>__`）和 `seconds`（新时长，取整到 0.01）。
+（TapNow 无水印，不用 `--mask`；要整段加速时把 `--fps` 写成 48，帧数不变、时长减半。）
+
+接线：`client-src/characters.js` 的 `PET_ACTION_VIDEOS` 里改 `url`（占位符 `__DSH_PET_ASSET_ANIM_<动作>__`）和 `seconds`（新时长，取整到 0.01）；动作的 `seconds`（`PET_ACTIONS`）与视频 `seconds` 要一致。
 
 **自查（动作）**：
 

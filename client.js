@@ -606,6 +606,8 @@ const PET_ACTION_VIDEOS = {
   spin: { url: '/pet/assets/anim-spin.webm', seconds: 1.56 },
   roll: { url: '/pet/assets/anim-roll.webm', seconds: 2.2 },
   hop: { url: '/pet/assets/anim-hop.webm', seconds: 1.21 },
+  pat: { url: '/pet/assets/anim-pat.webm', seconds: 2.52 },
+  feed: { url: '/pet/assets/anim-feed.webm', seconds: 2.52 },
 }
 
 function petActionVideo(characterId, actionId) {
@@ -2443,6 +2445,30 @@ const PET_ACTIONS = [
     label: { zh: '蹦跶', en: 'Hop' },
     say: { zh: '嘿！', en: 'Hey!' },
   },
+  // 摸摸 / 喂食是有独立菜单入口的互动动作（doPet / doFeed），不在动作菜单里重复出现；
+  // 仍登记在 PET_ACTIONS 里，playAction 才能复用视频层、时长定时器和气泡逻辑。
+  {
+    id: 'pat', prop: null, arms: 'shy',
+    category: 'fun',
+    hidden: true,
+    effect: 'shy',
+    seconds: 2.52,
+    sound: 'pet',
+    fx: null,
+    label: { zh: '摸摸', en: 'Pet' },
+    say: { zh: '好舒服～', en: 'That feels nice~' },
+  },
+  {
+    id: 'feed', prop: null, arms: 'eat',
+    category: 'fun',
+    hidden: true,
+    effect: 'chew',
+    seconds: 2.52,
+    sound: 'chew',
+    fx: null,
+    label: { zh: '喂食', en: 'Feed' },
+    say: { zh: '好吃！', en: 'Yum!' },
+  },
 ]
 
 /** 空闲时自己表演的池子（不带台词的轻动作，避免打扰）。 */
@@ -2469,7 +2495,7 @@ function petActionCategories() {
 }
 
 function petActionsByCategory(category) {
-  return PET_ACTIONS.filter((action) => action.category === category)
+  return PET_ACTIONS.filter((action) => action.category === category && !action.hidden)
 }
 
 /** 随机挑一个空闲表演（注入 rand 便于测试）。 */
@@ -3884,7 +3910,7 @@ function petCreateOverlay(deps) {
     const settings = store.getSettings()
     store.bump('pets', 1)
     const leveled = store.addAffinity(1)
-    react('happy')
+    playAction('pat', { silent: true, say: false })
     sound.play('pet')
     // 只在没有正事要提醒时说话，免得把「待审批」气泡顶掉
     if (state.facts.pending + state.facts.unread === 0) {
@@ -3912,9 +3938,9 @@ function petCreateOverlay(deps) {
   const doFeed = () => {
     store.bump('feeds', 1)
     const leveled = store.addAffinity(3)
+    playAction('feed', { silent: true, say: false })
     sound.play('feed')
     showBubble(t('feedDone', { n: 3 }), { seconds: 4 })
-    react('happy')
     if (leveled) onLevelUp()
     state.lastActivity = Date.now()
   }
@@ -5311,7 +5337,7 @@ function petCreateSettingsPanel(deps) {
       petH(
         'div',
         { className: 'dsh-pet-settings-actions', 'data-testid': 'pet-actions' },
-        ...PET_ACTIONS.map((action) =>
+        ...PET_ACTIONS.filter((action) => !action.hidden).map((action) =>
           petH(
             'button',
             {

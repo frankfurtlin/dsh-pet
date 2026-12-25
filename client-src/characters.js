@@ -590,6 +590,8 @@ const PET_ACTION_VIDEOS = {
   spin: { url: '__DSH_PET_ASSET_ANIM_SPIN__', seconds: 1.56 },
   roll: { url: '__DSH_PET_ASSET_ANIM_ROLL__', seconds: 2.2 },
   hop: { url: '__DSH_PET_ASSET_ANIM_HOP__', seconds: 1.21 },
+  pat: { url: '__DSH_PET_ASSET_ANIM_PAT__', seconds: 2.52 },
+  feed: { url: '__DSH_PET_ASSET_ANIM_FEED__', seconds: 2.52 },
 }
 
 function petActionVideo(characterId, actionId) {

@@ -432,7 +432,7 @@ function petCreateSettingsPanel(deps) {
       petH(
         'div',
         { className: 'dsh-pet-settings-actions', 'data-testid': 'pet-actions' },
-        ...PET_ACTIONS.map((action) =>
+        ...PET_ACTIONS.filter((action) => !action.hidden).map((action) =>
           petH(
             'button',
             {

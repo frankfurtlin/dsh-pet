@@ -96,7 +96,7 @@ test('内置形象：只有一只位图噜噜（12 动作全透明视频）', ()
   assert.equal(get('petCharacter')('nope').id, 'lulu')
 })
 
-test('原生动作：12 条透明视频 + 胶片条回退，时长都要贴合动作', () => {
+test('原生动作：每个动作一条透明视频 + 胶片条回退，时长都要贴合动作', () => {
   const { get } = loadSources(['characters.js', 'actions.js'])
   const clips = get('PET_ACTION_CLIPS')
   const videos = get('PET_ACTION_VIDEOS')
@@ -136,11 +136,32 @@ test('原生动作：12 条透明视频 + 胶片条回退，时长都要贴合�
       `${actionId} 视频 ${video.seconds}s 与动作 ${action.seconds}s 差太多`,
     )
   }
-  assert.equal(Object.keys(videos).length, actions.length, '12 个动作要各有一条透明 WebM')
+  assert.equal(Object.keys(videos).length, actions.length, '每个动作都要各有一条透明 WebM')
   for (const action of actions) assert.ok(videos[action.id], `${action.id} 缺少原生动作视频`)
   // 素材走 host 直供：bundle 里只留 URL，不再内联 base64
   assert.match(bundle, /\/pet\/assets\/anim-cheer\.webm/, '构建产物里没有动作视频 URL（忘了 npm run build？）')
   assert.ok(!bundle.includes('data:video/webm;base64,'), '动作视频不应再内联进 bundle')
+})
+
+test('摸摸/喂食：独立菜单入口，动作本身隐藏且各有专属视频', () => {
+  const { get } = loadSources(['characters.js', 'actions.js'])
+  const ACTIONS = get('PET_ACTIONS')
+  const videos = get('PET_ACTION_VIDEOS')
+  const byId = get('petActionById')
+  const byCategory = get('petActionsByCategory')
+
+  for (const id of ['pat', 'feed']) {
+    const action = byId(id)
+    assert.ok(action, `${id} 应在 PET_ACTIONS 里（playAction 复用视频层）`)
+    assert.equal(action.hidden, true, `${id} 不能重复出现在动作菜单/设置页`)
+    assert.ok(videos[id], `${id} 缺少专属动作视频`)
+    assert.equal(videos[id].seconds, action.seconds, `${id} 视频时长与动作时长必须一致`)
+  }
+  assert.equal(
+    byCategory('fun').some((action) => action.id === 'pat' || action.id === 'feed'),
+    false,
+    '摸摸/喂食只走顶部菜单入口，不应混进「卖萌」动作组',
+  )
 })
 
 test('位图形象：图集协议、动作表与 host 直供素材', () => {
