@@ -10,6 +10,9 @@ video-to-webm.py —— 把一段绿幕动作视频转成「原生动作视频�
   /usr/bin/python3 scripts/video-to-webm.py --video /tmp/cheer.mp4 --action cheer
   /usr/bin/python3 scripts/video-to-webm.py --video /tmp/cheer.mp4 --action cheer \
       --start 49 --frames 30
+  # 绿幕中途变色/漂移（如 2026-12-26 redpacket 源片 1.6s 后变黄褐）：
+  /usr/bin/python3 scripts/video-to-webm.py --video /tmp/drift.mp4 --action redpacket \
+      --fps 137 --erode 1 --fill-inner-green --key-mode adaptive
 
 约定（关键）：
   - 画布固定 384×416（= 位图单格 192×208 的 2 倍），角色高度 396px、脚底基线 406px
@@ -68,7 +71,7 @@ def parse_masks(spec: str | None) -> list[tuple[int, int, int, int]]:
 INNER_HOLE_MIN = 500  # 源片分辨率下，>=500px 的内部纯绿视为「被轮廓包住的背景洞」，其余当细缝
 
 
-def fill_inner_green(bgr: np.ndarray, rgba: np.ndarray) -> np.ndarray:
+def fill_inner_green(bgr: np.ndarray, rgba: np.ndarray, key_fn=None) -> np.ndarray:
     """处理被角色轮廓包住的纯绿区域。
 
     `key_green` 只从画面边界 flood fill 背景，内部绿区与外部背景不连通时会原样保留：
@@ -96,7 +99,7 @@ def fill_inner_green(bgr: np.ndarray, rgba: np.ndarray) -> np.ndarray:
     if small.any():
         mask = cv2.dilate(small, np.ones((5, 5), np.uint8)) * 255
         patched = cv2.inpaint(bgr, mask, 3, cv2.INPAINT_TELEA)
-        rgba = v2c.key_green(patched)
+        rgba = (key_fn or v2c.key_green)(patched)
 
     if holes:
         hole = np.isin(labels, holes).astype(np.uint8)
@@ -111,18 +114,62 @@ def fill_inner_green(bgr: np.ndarray, rgba: np.ndarray) -> np.ndarray:
     return rgba
 
 
-def load_frames(video: pathlib.Path, tmp: pathlib.Path, masks: list[tuple[int, int, int, int]], erode: int = 0, fill_green: bool = False) -> list[np.ndarray]:
+ADAPTIVE_BG_DIST = 42       # 与逐帧边缘背景色的最大 RGB 欧氏距离
+ADAPTIVE_MIN_AREA = 500     # 低于此面积的孤立前景块当压缩噪点删掉（源片 960² 实测）
+
+
+def key_adaptive(bgr: np.ndarray) -> np.ndarray:
+    """逐帧从画面边缘估背景色的抠像（适配绿幕中途变色/漂移）。
+
+    取边缘 8px 的中位色作为该帧背景色；与背景色距离 < ADAPTIVE_BG_DIST、且能从
+    8 个边界种子 flood fill 到的区域记作背景；删掉 < ADAPTIVE_MIN_AREA 的孤立
+    噪点块；前景边缘把颜色向背景反方向轻推（去混色溢色）。返回 RGBA，与
+    v2c.key_green 同格式。源片必须背景均匀、角色与背景有颜色差，只适合
+    「绿幕漂移/下半段变色」这类场景，不替代默认绿幕 key。
+    """
+    h, w = bgr.shape[:2]
+    b = 8
+    border = np.concatenate([
+        bgr[:b].reshape(-1, 3), bgr[-b:].reshape(-1, 3),
+        bgr[:, :b].reshape(-1, 3), bgr[:, -b:].reshape(-1, 3),
+    ])
+    bg = np.median(border, axis=0)
+    diff = np.linalg.norm(bgr.astype(np.float32) - bg, axis=2)
+    bgmask = (diff < ADAPTIVE_BG_DIST).astype(np.uint8)
+    ff = bgmask.copy()
+    m = np.zeros((h + 2, w + 2), np.uint8)
+    for x, y in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1),
+                 (w // 2, 0), (w // 2, h - 1), (0, h // 2), (w - 1, h // 2)]:
+        if ff[y, x] == 1:
+            cv2.floodFill(ff, m, (x, y), 2)
+    bg2 = ff == 2
+    fg = (~bg2).astype(np.uint8)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(fg, 8)
+    clean = np.zeros_like(fg)
+    for idx in range(1, count):
+        if stats[idx, cv2.CC_STAT_AREA] >= ADAPTIVE_MIN_AREA:
+            clean[labels == idx] = 1
+    band = (cv2.dilate(bg2.astype(np.uint8), np.ones((5, 5), np.uint8)) & clean).astype(bool)
+    out = bgr.astype(np.float32).copy()
+    delta = out - bg
+    out[band] = np.clip(bg + delta[band] * 1.25, 0, 255)
+    alpha = cv2.GaussianBlur(clean.astype(np.float32) * 255, (3, 3), 0)
+    return np.dstack([out[..., 2], out[..., 1], out[..., 0], alpha]).astype(np.uint8)
+
+
+def load_frames(video: pathlib.Path, tmp: pathlib.Path, masks: list[tuple[int, int, int, int]], erode: int = 0, fill_green: bool = False, key_mode: str = "green") -> list[np.ndarray]:
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(video), str(tmp / "f%04d.png")],
                    check=True)
     files = sorted(tmp.glob("f*.png"))
     if not files:
         sys.exit("抽帧失败")
     frames = []
+    key_fn = key_adaptive if key_mode == "adaptive" else v2c.key_green
     for f in files:
         bgr = cv2.imread(str(f))
-        rgba = v2c.key_green(bgr)
+        rgba = key_fn(bgr)
         if fill_green:
-            rgba = fill_inner_green(bgr, rgba)
+            rgba = fill_inner_green(bgr, rgba, key_fn)
         for x, y, w, h in masks:
             rgba[max(0, y):max(0, y) + max(0, h), max(0, x):max(0, x) + max(0, w), 3] = 0
         if erode > 0:
@@ -205,11 +252,13 @@ def main() -> None:
                     help="把被前景包住、边界 flood fill 抠不到的纯绿残块 inpaint 掉（抬爪贴近脸时常见）")
     ap.add_argument("--fit-height", type=float, default=0,
                     help="按第一帧的角色高度定标（像素），不随并集缩放；打滚这类横向位移大的动作用")
+    ap.add_argument("--key-mode", choices=("green", "adaptive"), default="green",
+                    help="抠像方式：green=原绿幕阈值（默认）；adaptive=逐帧从边缘估背景色，适配绿幕中途变色/漂移")
     ap.add_argument("--out")
     a = ap.parse_args()
 
     with tempfile.TemporaryDirectory() as td:
-        keyed = load_frames(pathlib.Path(a.video), pathlib.Path(td), parse_masks(a.mask), a.erode, a.fill_inner_green)
+        keyed = load_frames(pathlib.Path(a.video), pathlib.Path(td), parse_masks(a.mask), a.erode, a.fill_inner_green, a.key_mode)
 
     span = keyed[a.start:]
     if a.frames > 0:

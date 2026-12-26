@@ -91,3 +91,11 @@ python3 scripts/asset-qc.py assets/anim-<id>.webm --kind action --json
 4. 日志：在 `/root/logs/pet-watchdog/20261226.md` 追加一节：时间、四条各自的 prompt、即梦积分 40→0（或实际余量）、下载源文件、转码参数、QC 数字、人眼结论、gate 数字、commit hash、是否全部完成；没完成的写清 workspace。
 5. 更新 `/root/logs/checkin/latest.json` 的 `jimeng.balance`（通常为 0）和 `asOf`，note 写「00:05 一次性任务花 40 出四条春节动作」；09:00 签到任务之后会再覆盖它。
 6. 最后给用户 3–5 行中文汇总：四条成片/未成片、各 QC、总花费、剩余积分、commit；有失败写失败原因，别只报喜。
+
+## 2026-12-26 09:35 追加：用户裁定与规则复盘
+
+- 用户 08:53 看源片后要求替换 `fireworks` / `redpacket`，已入库（`anim-newyear.webm`/`anim-fu.webm` commit `e346011`；`anim-fireworks.webm`/`anim-redpacket.webm` commit `0b7b9b6`）。现在四条都是本次即梦源片。
+- 00:05 轮首次拒收**不是 `asset-qc` 判的**，是按本文规则：`fireworks` 画了真烟花（本文要求不画、由 App 粒子负责）；`redpacket` 背景 1.6s 后变黄褐（原绿幕 key 会留下不透明底）。
+- **规则修正（两处）**：
+  1. 「源片背景全程纯绿」只是提示词/工程上的首选，不是硬验收；验收看成品透明干净。背景漂移已可用 `video-to-webm.py --key-mode adaptive` 处理（见 `state-video-runbook.md`），redpacket 重抠后 QC ok 397px/54.7%/1.789/2.20s。
+  2. 「不要画真烟花」是产品取舍（避免和 App DOM 烟花重复、同时保住角色 396px）。用户现在接受成片烟花；但整幅场景烘进 384×416 会让角色缩到 ~225px，`asset-qc` 的全前景 bbox 指标会报 height 313 / aspect 1.15–1.27 / transparent 82%——这是真实取舍，**不是阈值抖动，也不能为了过检放宽阈值**。如需正式支持场景型动作片，另设 `scene` 类型与角色高度容差（待用户拍板）；否则继续「角色单独出片 + App DOM 烟花」。

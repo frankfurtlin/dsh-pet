@@ -124,6 +124,8 @@ python3 scripts/video-to-webm.py --video /tmp/<name>.mp4 --action state-<状态>
 
 `--mask x,y,w,h` 把水印区域的 alpha 清零；`--erode N` 腐蚀 alpha 收掉轮廓混色描边。
 
+**绿幕中途变色 / 漂移时（2026-12-26 redpacket 实测）**：别直接按「源片不纯绿」判废。`video-to-webm.py --key-mode adaptive` 逐帧从画面边缘 8px 取中位背景色，再按颜色距离从边界 flood fill 抠像（默认 `--key-mode green` 不变，普通绿幕照旧）。redpacket 源片 1.6s 后绿幕渐变成黄褐，用 `--key-mode adaptive --erode 1 --fill-inner-green` 后 QC ok 397px / 54.7% / 1.789 / 2.20s，成片无底色残留。**验收看成品是否透明干净，不再把「源片全程纯绿」当硬判据**（纯绿仍是提示词首选）。
+
 **验收这条素材是否合格**（三条都要过）：
 
 ```bash
@@ -229,6 +231,8 @@ SCAN
 ```
 
 期望：帧数 20–55、宽高比中位 ≤1.0、最大 ≤1.2。
+
+**2026-12-26 例外：场景型动作片（整幅特效烘进视频）**：`fireworks` 按用户确认保留成片里画出的烟花。整幅 960² 场景塞进 384×416 后角色只有 ~225px（正常 ~396px）；`asset-qc` 的 `height` 会用整幅前景 bbox 报 313px，`aspect`/`transparent` 也会被烟花撑到 1.15–1.27 / 82%（对场景片无意义）。这是「整幅场景」与「角色 396px 协议」互斥，不是阈值抖动；仍按规则如实报 FAIL 并在日志记录例外。默认仍推荐角色单独出片 + App DOM 烟花；若要正式支持场景片，应另设 `scene` 类型与角色高度容差，不能为过检直接放宽阈值。
 
 ## 六、踩过的坑
 
