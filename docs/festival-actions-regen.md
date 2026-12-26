@@ -72,14 +72,15 @@ systemd-run --scope --slice=pet-transcode.slice -p MemoryMax=3G -- \
 ## 验收
 
 ```bash
-python3 scripts/asset-qc.py assets/anim-<id>.webm --kind action --json
+python3 scripts/asset-qc.py assets/anim-<id>.webm --kind action --json        # newyear / fu / redpacket
+python3 scripts/asset-qc.py assets/anim-fireworks.webm --kind scene --json    # 2026-12-26 用户确认的场景片
 ```
 
-四条都应 `ok`：高度大致 390–400px（340–412）、透明 40–60%、时长 2.2/2.4s、画布 384×416。再做白底 15 帧拼图人眼看：
+四条都应 `ok`：普通动作高度大致 390–400px（340–412）、透明 40–60%、时长 2.2/2.4s、画布 384×416；`fireworks` 是场景片（整幅烟花烘进视频），`--kind scene` 按最大连通主体测量（主体 200–412px、透明 20%–95%，实测主体约 230px）。再做白底 15 帧拼图人眼看：
 
 - 首帧/末帧是站立正面（首尾差不要大；`newyear` 的作揖、`fireworks` 的抬头、`fu` 的福字纸、`redpacket` 的红包都在画面里；
 - 无绿边/黑边/穿模、脸/帽子/身体比例不变、福字纸上的「福」可读、红包形状完整；
-- 画面里没有意外多出的烟花/人/背景物（烟花由上层的 DOM 粒子特效负责）。
+- 除 2026-12-26 用户确认的 `fireworks` 成片烟花外，画面里没有意外多出的人/背景物（烟花本由上层 DOM 粒子特效负责）。
 
 不合格且没有积分重出时：**不要**把明显坏的视频接上并当成功；保留原素材、把坏源片放 `/tmp`，在日志里写清楚原因，其余三条照常完成并汇报。换不换另一条优先，宁可少一条也不要交明显坏的。
 
@@ -98,4 +99,4 @@ python3 scripts/asset-qc.py assets/anim-<id>.webm --kind action --json
 - 00:05 轮首次拒收**不是 `asset-qc` 判的**，是按本文规则：`fireworks` 画了真烟花（本文要求不画、由 App 粒子负责）；`redpacket` 背景 1.6s 后变黄褐（原绿幕 key 会留下不透明底）。
 - **规则修正（两处）**：
   1. 「源片背景全程纯绿」只是提示词/工程上的首选，不是硬验收；验收看成品透明干净。背景漂移已可用 `video-to-webm.py --key-mode adaptive` 处理（见 `state-video-runbook.md`），redpacket 重抠后 QC ok 397px/54.7%/1.789/2.20s。
-  2. 「不要画真烟花」是产品取舍（避免和 App DOM 烟花重复、同时保住角色 396px）。用户现在接受成片烟花；但整幅场景烘进 384×416 会让角色缩到 ~225px，`asset-qc` 的全前景 bbox 指标会报 height 313 / aspect 1.15–1.27 / transparent 82%——这是真实取舍，**不是阈值抖动，也不能为了过检放宽阈值**。如需正式支持场景型动作片，另设 `scene` 类型与角色高度容差（待用户拍板）；否则继续「角色单独出片 + App DOM 烟花」。
+  2. 「不要画真烟花」是产品取舍（避免和 App DOM 烟花重复、同时保住角色 396px）。用户现在接受成片烟花：整幅场景烘进 384×416 会让角色缩到 ~230px；旧的全前景 bbox 指标会报 height 313 / aspect 1.15–1.27 / transparent 82%。2026-12-26 09:52 用户确认「接受角色小一档，QC 改按主体测量」→ 新增 `--kind scene`（按最大连通主体量高度/宽高比/帧间差，height 200–412、透明 20%–95%）。`fireworks` 用 `--kind scene` 验收通过（主体 230px / 0.736–0.901 / 4.950），newyear/fu/redpacket 仍用 `--kind action`。普通动作片默认仍推荐「角色单独出片 + App DOM 烟花」。

@@ -10,6 +10,9 @@ asset-qc.py —— 透明 WebM 素材的机器判据（值守流程里「验收�
   帧间差     换帧不能是「一张图静静放着」，低于下限说明动作糊成一帧
   宽高比     动作素材中位 ≤1.0、最大 ≤1.2（超过就是躺平/被拉横）
   时长       动作 1.0–2.2s；状态 4–6s
+  场景动作   `--kind scene`（2026-12-26 起）：整幅场景/特效烘进视频时只量**最大连通
+             主体**（角色）的高度/宽高比/帧间差；高度放宽到 200–412px（接受角色小一档）、
+             透明 20%–95%。烟花等与角色不相连的额外物体不参与测量。
 
 阈值是拿**已经验收通过的素材**（assets/state-idle.webm、anim-cheer.webm 等）标定出来的，
 换画布协议时记得重新标。
@@ -17,6 +20,7 @@ asset-qc.py —— 透明 WebM 素材的机器判据（值守流程里「验收�
 用法：
   python3 scripts/asset-qc.py assets/anim-cheer.webm --kind action
   python3 scripts/asset-qc.py assets/state-focus.webm --kind state --json
+  python3 scripts/asset-qc.py assets/anim-fireworks.webm --kind scene --json
 """
 from __future__ import annotations
 
@@ -38,6 +42,11 @@ try:  # 有 numpy 就快 100 倍；没有退回 PIL 的 C 实现，判据不变
 except ImportError:  # pragma: no cover
     np = None
 
+try:  # --kind scene 用连通域找最大主体；其他 kind 不依赖 cv2
+    import cv2
+except ImportError:  # pragma: no cover
+    cv2 = None
+
 ALPHA_CUT = 8          # alpha 低于这个当背景
 DIFF_PIXEL = 16        # 单通道差超过这个算「这个像素变了」（仅作参考值输出）
 
@@ -56,7 +65,16 @@ LIMITS = {
     "meanAbsDiff": (0.3, None),
     "aspectMedian": (None, 1.0),
     "aspectMax": (None, 1.2),
-    "duration": {"action": (0.8, 2.6), "state": (3.5, 6.5), "outfit": (3.5, 6.5)},
+    # 场景型动作片（整幅场景/特效烘进视频，用户 2026-12-26 确认）：
+    # 只量最大连通主体，角色可以小一档（fireworks 实测 230px，正常 396px）。
+    "scene": {
+        "height": (200, 412),
+        "transparent": (0.20, 0.95),
+        "aspectMedian": (None, 1.0),
+        "aspectMax": (None, 1.2),
+        "meanAbsDiff": (0.3, None),
+    },
+    "duration": {"action": (0.8, 2.6), "scene": (0.8, 2.6), "state": (3.5, 6.5), "outfit": (3.5, 6.5)},
 }
 
 
@@ -148,6 +166,55 @@ def measure(frames: list[Path]) -> dict:
     }
 
 
+def measure_scene(frames: list[Path]) -> dict:
+    """场景型动作片的主体检：每帧取 alpha 最大连通域当主体。
+
+    - 高度/宽高比只量主体 bbox，不受与角色不相连的烟花/特效影响；
+    - 帧间差只在前后两帧的主体像素并集上算（只有特效动、角色不动不会误过）；
+    - 透明比例仍是整幅画面的参考值，范围由 judge 的 scene 规则放宽。
+    """
+    heights, aspects, transparent, diffs, changed_ratios = [], [], [], [], []
+    prev_rgb = prev_mask = None
+    for path in frames:
+        rgba = np.asarray(Image.open(path).convert("RGBA"))
+        mask = rgba[..., 3] >= ALPHA_CUT
+        transparent.append(1 - float(mask.mean()))
+        count, labels, stats, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8), 8)
+        if count > 1:
+            idx = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+            _, _, w, h, _ = (int(v) for v in stats[idx])
+            heights.append(h)
+            aspects.append(w / max(1, h))
+            subj = labels == idx
+        else:
+            heights.append(0)
+            aspects.append(0.0)
+            subj = np.zeros(mask.shape, bool)
+        if prev_rgb is not None:
+            both = subj | prev_mask
+            if both.any():
+                delta = np.abs(prev_rgb.astype(np.int16) - rgba[..., :3].astype(np.int16))
+                diffs.append(float(delta[both].mean()))
+                changed_ratios.append(
+                    float(((delta > DIFF_PIXEL).any(axis=2) & both).sum()) / max(1, int(both.sum()))
+                )
+        prev_rgb, prev_mask = rgba[..., :3].copy(), subj
+    heights.sort()
+    aspects.sort()
+    transparent.sort()
+    return {
+        "frames": len(frames),
+        "heightMedian": heights[len(heights) // 2] if heights else 0,
+        "heightMin": heights[0] if heights else 0,
+        "heightMax": heights[-1] if heights else 0,
+        "aspectMedian": round(aspects[len(aspects) // 2], 3) if aspects else 0,
+        "aspectMax": round(aspects[-1], 3) if aspects else 0,
+        "transparentMedian": round(transparent[len(transparent) // 2], 3) if transparent else 0,
+        "diffPixelsMedian": round(sorted(changed_ratios)[len(changed_ratios) // 2], 4) if changed_ratios else 0,
+        "meanAbsDiff": round(sum(diffs) / len(diffs), 3) if diffs else 0,
+    }
+
+
 def frame_diff(prev: Image.Image, image: Image.Image) -> tuple[int, float]:
     """相邻两帧的（变化像素数, RGB 平均绝对差）。两个口径都留着：前者肉眼更直觉，
     后者才是 docs 里写的判据。"""
@@ -170,12 +237,14 @@ def frame_diff(prev: Image.Image, image: Image.Image) -> tuple[int, float]:
 
 def judge(stats: dict, meta: dict, kind: str) -> list[dict]:
     checks = []
+    scene = kind == "scene"
+    hlimits = LIMITS["scene"] if scene else LIMITS
 
     def add(name, ok, detail):
         checks.append({"name": name, "ok": bool(ok), "detail": detail})
 
-    low, high = LIMITS["height"]
-    add("角色高度", low <= stats["heightMedian"] <= high,
+    low, high = hlimits["height"]
+    add("主体高度" if scene else "角色高度", low <= stats["heightMedian"] <= high,
         f"中位 {stats['heightMedian']}px（{stats['heightMin']}–{stats['heightMax']}，期望 {low}–{high}）")
     if kind == "state":
         # 状态素材之间必须能无缝互切：并集 bbox 定标定歪了会整条小一档（celebrate 就是这么废的）
@@ -183,17 +252,19 @@ def judge(stats: dict, meta: dict, kind: str) -> list[dict]:
         delta = abs(stats["heightMedian"] - baseline) / baseline
         add("与基准高度一致", delta <= tolerance,
             f"偏离 {delta:.1%}（基准 {baseline}px，容差 {tolerance:.0%}）")
-    low, high = LIMITS["transparent"]
+    low, high = hlimits["transparent"]
     add("透明比例", low <= stats["transparentMedian"] <= high,
         f"{stats['transparentMedian']:.0%}（期望 {low:.0%}–{high:.0%}）")
-    add("帧间差", stats["meanAbsDiff"] >= LIMITS["meanAbsDiff"][0],
-        f"平均绝对差 {stats['meanAbsDiff']:.3f}（下限 {LIMITS['meanAbsDiff'][0]}；"
+    diff_min = hlimits["meanAbsDiff"][0]
+    add("主体帧间差" if scene else "帧间差", stats["meanAbsDiff"] >= diff_min,
+        f"平均绝对差 {stats['meanAbsDiff']:.3f}（下限 {diff_min}；"
         f"变化像素 {stats['diffPixelsMedian']:.2%}/帧 仅供参考）")
-    if kind in ("action", "outfit-action"):
-        add("宽高比中位", stats["aspectMedian"] <= LIMITS["aspectMedian"][1],
-            f"{stats['aspectMedian']}（上限 {LIMITS['aspectMedian'][1]}）")
-        add("宽高比最大", stats["aspectMax"] <= LIMITS["aspectMax"][1],
-            f"{stats['aspectMax']}（上限 {LIMITS['aspectMax'][1]}）")
+    if kind in ("action", "outfit-action", "scene"):
+        prefix = "主体" if scene else ""
+        add(prefix + "宽高比中位", stats["aspectMedian"] <= hlimits["aspectMedian"][1],
+            f"{stats['aspectMedian']}（上限 {hlimits['aspectMedian'][1]}）")
+        add(prefix + "宽高比最大", stats["aspectMax"] <= hlimits["aspectMax"][1],
+            f"{stats['aspectMax']}（上限 {hlimits['aspectMax'][1]}）")
     duration_low, duration_high = LIMITS["duration"][kind if kind in LIMITS["duration"] else "state"]
     duration = meta["duration"]
     add("时长", duration_low <= duration <= duration_high,
@@ -206,7 +277,7 @@ def judge(stats: dict, meta: dict, kind: str) -> list[dict]:
 def main() -> int:
     ap = argparse.ArgumentParser(description="透明 WebM 素材机读判据")
     ap.add_argument("video")
-    ap.add_argument("--kind", default="action", choices=["action", "state", "outfit"])
+    ap.add_argument("--kind", default="action", choices=["action", "state", "outfit", "scene"])
     ap.add_argument("--json", action="store_true", help="只输出 JSON（值守里好接）")
     ap.add_argument("--step", type=int, default=1, help="隔几帧采样一次（长素材省时间）")
     args = ap.parse_args()
@@ -214,11 +285,13 @@ def main() -> int:
     path = Path(args.video)
     if not path.is_file():
         sys.exit(f"没有这个文件：{path}")
+    if args.kind == "scene" and (cv2 is None or np is None):
+        sys.exit("--kind scene 需要 opencv-python（cv2）")
     meta = probe(path)
     with tempfile.TemporaryDirectory(prefix="qc-") as tmp:
         frames = decode(path, Path(tmp))
         sampled = frames[:: max(1, args.step)]
-        stats = measure(sampled)
+        stats = measure_scene(sampled) if args.kind == "scene" else measure(sampled)
     checks = judge({**stats, "frames": len(frames)}, meta, args.kind)
     ok = all(check["ok"] for check in checks)
     result = {"file": str(path), "kind": args.kind, "ok": ok, "meta": meta,
