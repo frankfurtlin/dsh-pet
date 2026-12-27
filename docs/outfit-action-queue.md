@@ -39,7 +39,7 @@
 | 5 | scarf | cheer | **done (2026-12-28)** |；即梦 Seedance 1.0 Fast，10 分；首提「生成失败，本次不消耗积分」，重新生成 1 版采用；整段 301 帧 @167.2fps = 1.80s；QC ok 397px（384–408）/透明 56%/diff 2.855/1.80s；人眼通过（末帧站定、围巾在） |
 | 6 | scarf | shy | **done (2026-12-28)** |；即梦 Seedance 1.0 Fast，10 分；--start 0 --frames 216 @120fps = 1.80s（源 0–3.6s）；QC ok 391px（378–408）/透明 53%/diff 2.316/1.80s；人眼通过（捂脸→眼弯笑→放下手站好，围巾在）；慢队列 99% 停留约 10 分钟后约 19 分钟出片 |
 | 7 | scarf | dizzy | **blocked** |；本轮余额耗尽：即梦 00:05 回补 40 已用在 hop/roll/cheer/shy 各 10 分 → 0；TapNow 6<30、LibTV 21<32、可灵 0、海螺 0、万相 0、清影角色走形不可用；等 12-29 00:00 即梦回补 40 |
-| 8 | scarf | newyear | todo |  |
+| 8 | scarf | newyear | **blocked** |；06:05 复查无可用额度：即梦 0(<10，12-29 00:00 回补 40)、TapNow 6(<30)、LibTV 21(<32)、可灵/海螺/万相 0、秒哒 0、VidMuse 503、清影角色走形；pending 0 |
 | 9 | scarf | redpacket | todo |  |
 | 10 | scarf | fu | todo |  |
 | 11 | scarf | fireworks | todo |  |
