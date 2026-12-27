@@ -69,9 +69,9 @@ function petFace({ eyeY = 64, eyeGap = 9, mouthY = 73, cheekY = 71, cheekX = 32 
  *
  * 取自 Codex pet 协议 v2 的全局 `ANIMATIONS` 表：单帧时长(ms)按行列出，行内有效帧数
  * 与协议一致（idle 6 / run 8 / wave 4 / jump 5 / failed 8 / waiting 6 / working 6 /
- * review 6）。协议 v2 图集固定 8 列 × 11 行、单格 192×208，行 0–8 是动作，行 9–10
- * 是 16 向注视格——注视跟随这版没做（每帧都要重算指针角度，收益不抵抖动风险），
- * 图集里的注视行留作以后用。
+ * review 6）。Codex pet 协议 v2 的图集是 8 列 × 11 行（行 0–8 是动作，行 9–10 是 16 向
+ * 注视格）；内置噜噜从 3D 状态视频抽帧后只保留 9 行动作，没有注视行（gaze 表只给
+ * `rows: 11` 的自备图集用）。所有行数都按 `sprite.frameH` 的绝对像素取格。
  */
 const PET_SPRITE_ACTIONS = {
   idle: { row: 0, steps: [280, 110, 110, 140, 140, 320] },
@@ -600,6 +600,45 @@ function petActionVideo(characterId, actionId) {
 }
 
 /**
+ * 装扮版动作视频：`装扮 → 动作 → 素材`（2026-12-27 新增，队列见
+ * docs/outfit-action-queue.md）。
+ *
+ * 为什么要这张表：动作视频当初是空装生成的，播动作时 CSS 又会把 SVG 装扮层藏起来，
+ * 所以「戴围巾点吃饺子」装扮会在动作期间消失。装扮 SVG 的坐标对着 2D 图集量，
+ * 叠到 3D 动作视频上会穿模（见 docs/outfit-video-queue.md），正路是把装扮渲进动作视频：
+ * 每件装扮 × 每个动作各出一条，时长截到和 `PET_ACTIONS.seconds` 一致。
+ *
+ * 未登记的装扮/动作组合继续回落到通用 `anim-<动作>.webm`（当前无装扮的样子）；
+ * 只有命中这张表才给根节点挂 `data-outfit-action-video`，并隐藏 SVG 装扮层（由
+ * `data-clip-active` 的 CSS 兜底）。有额度时一条一条补，随时可发版。
+ */
+const PET_OUTFIT_ACTION_VIDEOS = {
+  // 加一条的步骤：素材放 assets/outfit-<装扮>-<动作>.webm，然后在这里写成
+  //   <装扮>: { <动作>: { url: <该文件的素材占位符>, seconds: <asset-qc.py 报的时长> } }
+  // 占位符规则见 docs/pet-watchdog.md 第 6 步（构建会逐个校验文件存在与体积）。
+  // 别把占位符字面量写进注释：构建扫描整份 bundle，会当成真实引用去 assets/ 找文件。
+  //
+  // 2026-12-27 第一批（默认红围巾）：即梦 Seedance 1.0 Fast，首帧
+  // images/outfits/scarf-01.png。dumpling 整段 --fps 137 压到 2.20s（背景漂移用
+  // adaptive + fill-inner-green），spin 取前 180 帧 @115.4fps = 1.56s；两条 QC ok：
+  // dumpling 398px/54%/diff 2.082，spin 398px/54%/diff 1.517。hop 首版 5s 连续蹦到
+  // 4.2s 截不出 1.2s 的起站→落站；第二版（12-28）源片蹦了 5 下，截 2.30–3.70s
+  // 的两次完整蹦跳（--start 138 --frames 85 @70.83fps = 1.20s）首末帧都是正面站立，
+  // QC ok 347px/65%/diff 4.006，人眼通过。
+  scarf: {
+    dumpling: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_DUMPLING__', seconds: 2.2 },
+    hop: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_HOP__', seconds: 1.2 },
+    spin: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_SPIN__', seconds: 1.56 },
+  },
+}
+
+function petOutfitActionVideo(characterId, actionId, outfitId) {
+  if (!petRegisteredSprite(characterId)) return null
+  if (!outfitId || outfitId === 'none') return null
+  return PET_OUTFIT_ACTION_VIDEOS[outfitId]?.[actionId] ?? null
+}
+
+/**
  * 状态视频表：state → 一条循环播放的透明 WebM。
  *
  * 为什么状态也要视频：图集协议一个状态只有 4~6 帧，`steps(1)` 换帧就是幻灯片；而且图集是
@@ -611,15 +650,43 @@ function petActionVideo(characterId, actionId) {
  *
  * 素材：idle/state-hop/state-cheer 都是 384×416 的透明 VP9（与动作视频同一套画布协议），
  * 由动作视频切出能首尾相接的循环段（hop 0–15 帧、cheer 17–43 帧），`scripts/` 下可复现。
+ *
+ * `framing`：**旧状态视频的站位归一化**（idle/thinking/sleep/focus 是左偏且偏小的一代：
+ * cx≈112、基线≈344、站立身高≈337；装扮 SVG 坐标按规范站位 x=192 / 基线 406 /
+ * 身高 396 量的）。不归一化时，无装扮视频覆盖的画面（`outfit: none`、背包 focus 回落）
+ * 整只会偏左 ~20px；图集抽帧也会带着偏移，拖拽/点击 2D 回退时围巾飘到肚子边。
+ * 值由 `scripts/webm-to-atlas.py` 量同一批素材算出并打印（改素材后重跑、抄回这里）；
+ * 归一化公式：输出 = (源像素 - (cx, bottom)) * scale + (192, target)，视频本地 CSS 坐标
+ * 里由 `syncStateVideo` 写进 `--pet-state-*`（见 overlay.js / styles/pet.css）。
  */
 const PET_STATE_VIDEOS = {
-  idle: { url: '__DSH_PET_ASSET_STATE_IDLE__', seconds: 5.02 },
+  idle: {
+    url: '__DSH_PET_ASSET_STATE_IDLE__',
+    seconds: 5.02,
+    framing: { cx: 113.5, bottom: 344, scale: 1.1647, target: 406 },
+  },
   // 打瞌睡：闭眼、头一点一点（专属素材，不再复用 idle 放慢）
-  sleep: { url: '__DSH_PET_ASSET_STATE_SLEEP__', seconds: 5.02, rate: 0.9 },
+  sleep: {
+    url: '__DSH_PET_ASSET_STATE_SLEEP__',
+    seconds: 5.02,
+    rate: 0.9,
+    framing: { cx: 114, bottom: 343, scale: 1.1613, target: 406 },
+  },
   // 专注：抬头盯着屏幕、轻微点头（state-focus.webm 2026-12-02 就生成了，一直没接线，
   // 2026-12-13 接上；之前是复用 idle 放慢 0.85×）
-  focus: { url: '__DSH_PET_ASSET_STATE_FOCUS__', seconds: 5.02, rate: 1.0 },
-  thinking: { url: '__DSH_PET_ASSET_STATE_THINKING__', seconds: 5.02, rate: 1.0 },
+  focus: {
+    url: '__DSH_PET_ASSET_STATE_FOCUS__',
+    seconds: 5.02,
+    rate: 1.0,
+    // 整段在缓慢向下漂（底边 350→377），target 抬到 399.24 保证帧脚不出 416 画布
+    framing: { cx: 122, bottom: 362, scale: 1.0504, target: 399.24 },
+  },
+  thinking: {
+    url: '__DSH_PET_ASSET_STATE_THINKING__',
+    seconds: 5.02,
+    rate: 1.0,
+    framing: { cx: 112, bottom: 343, scale: 1.1681, target: 406 },
+  },
   // 提醒（待审批 / 出错）：抬头抬起前爪招呼
   alert: { url: '__DSH_PET_ASSET_STATE_ALERT__', seconds: 5.02, rate: 0.9 },
   // 完成：原地蹦跳拍手

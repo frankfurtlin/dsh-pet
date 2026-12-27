@@ -273,7 +273,18 @@ function petCreateOverlay(deps) {
 
   /* ── 状态渲染 ───────────────────────────────────────────────────────── */
 
+  /**
+   * 画面底层状态：动作反应压过基础状态。
+   *
+   * **不含拖拽** —— 拖拽只是「按住这只噜噜搬位置」，画面继续播当前状态视频（3D 渲染，
+   * 装扮烘在视频里），否则一拖就从原视频切成扁平 2D 图集，画风/围巾全变样
+   * （2026-12-25 用户：「拖拽后不是原视频的移动，应该要保持一致」）。
+   * 拖拽只在 `displayState()` 里盖成 'drag'（CSS 手感 + 视频不可用时的图集跑动帧）。
+   */
   const effectiveState = () => state.reaction ?? state.base
+
+  /** 宿主元素 / 2D 图集回退看的显示状态：拖拽时是 'drag'（runLeft/runRight + 抓取光标）。 */
+  const displayState = () => (state.drag ? 'drag' : effectiveState())
 
   /** 常驻状态视频层（只有登记了状态视频的位图形象才有这个元素）。 */
   const stateVideoLayer = () => figure.querySelector('.dsh-pet-state')
@@ -321,14 +332,42 @@ function petCreateOverlay(deps) {
   }
 
   /**
+   * 把「旧状态视频的站位归一化」写进视频层的 CSS 变量（`--pet-state-*`）。
+   *
+   * `PET_STATE_VIDEOS[*.framing]` 给的是 384×416 源像素里的仿射：
+   *   输出 = (源 - (cx, bottom)) * scale + (192, target)
+   * 视频层是 192×208 的 CSS 盒（源的一半），且外层还有 `transform: scale(--pet-sprite-scale)`
+   * 以底边中点为原点。把仿射换算成「先 translate 再 scale」的本地量（见 pet.css）：
+   *   tx = scale * (96 - cx/2)，ty = (target/2 - 208) + scale * (208 - bottom/2)
+   * 没有 framing 的素材（已对齐的新素材 / 装扮版视频）清掉变量，保持原样。
+   */
+  const applyStateFraming = (layer, framing) => {
+    if (framing && Number.isFinite(framing.scale)) {
+      const s = framing.scale
+      layer.style.setProperty('--pet-state-scale', String(s))
+      layer.style.setProperty('--pet-state-tx', `${(s * (96 - framing.cx / 2)).toFixed(2)}px`)
+      layer.style.setProperty(
+        '--pet-state-ty',
+        `${(framing.target / 2 - 208 + s * (208 - framing.bottom / 2)).toFixed(2)}px`,
+      )
+      return
+    }
+    layer.style.removeProperty('--pet-state-scale')
+    layer.style.removeProperty('--pet-state-tx')
+    layer.style.removeProperty('--pet-state-ty')
+  }
+
+  /**
    * 常驻状态视频：**每一个状态都用循环 WebM 顶掉图集帧**。
    *
    * 图集协议一个状态只有 4~6 帧、`steps(1)` 硬切，看久了就是幻灯片；更糟的是图集是扁平
    * 2D、动作视频是 3D 渲染，agent 一开始干活画风就会跳一次。所以状态本身也走视频：
    * 同一套 384×416 画布，换状态 = 换一条循环，画风和 idle 始终一致，任何状态都在动。
    *
-   * 让位规则与注视一致：动作表演、拖拽、注视、关动效（或系统要求减少动态效果）时不放，
+   * 让位规则与注视一致：动作表演、注视、关动效（或系统要求减少动态效果）时不放，
    * 交给原有渲染 —— 否则注视帧、动作视频会和它叠在一起。
+   * **拖拽不让位**：拖拽时继续播当前状态视频（含装扮版），只是整只跟手移动 + 手感
+   * 形变；切到 2D 图集会和原视频画风/装扮不一致。
    */
   const syncStateVideo = () => {
     const layer = stateVideoLayer()
@@ -339,6 +378,8 @@ function petCreateOverlay(deps) {
     const outfitId = store.getSettings().outfit ?? 'none'
     const outfitVideo = petOutfitStateVideo(charId, stateName, outfitId)
     const video = outfitVideo ?? petStateVideo(charId, stateName)
+    // 共用旧状态视频带 framing（左偏/偏小），装扮版视频已经对齐、无 framing
+    applyStateFraming(layer, video?.framing ?? null)
     const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
     const wanted = Boolean(video)
       && transparentVideoOk()
@@ -346,7 +387,6 @@ function petCreateOverlay(deps) {
       && root.getAttribute('data-motion') !== 'off'
       && !reduced
       && !state.action
-      && !state.drag
       && root.getAttribute('data-gaze') !== 'look'
     if (!wanted) {
       if (root.hasAttribute('data-state-video')) {
@@ -390,7 +430,7 @@ function petCreateOverlay(deps) {
   const syncSpriteAction = () => {
     const element = spriteElement()
     if (!element) return
-    const action = petSpriteAction(root.getAttribute('data-char') ?? '', effectiveState(), dragDirection)
+    const action = petSpriteAction(root.getAttribute('data-char') ?? '', displayState(), dragDirection)
     if (action && element.getAttribute('data-action') !== action) element.setAttribute('data-action', action)
   }
 
@@ -555,7 +595,7 @@ function petCreateOverlay(deps) {
   }
 
   const renderState = () => {
-    root.setAttribute('data-state', effectiveState())
+    root.setAttribute('data-state', displayState())
     syncSpriteAction()
     updateGaze()
     syncStateVideo()
@@ -1202,24 +1242,34 @@ function petCreateOverlay(deps) {
     const clip = figure.querySelector('.dsh-pet-clip')
     if (clip) clip.removeAttribute('data-clip')
     root.removeAttribute('data-clip-active')
+    root.removeAttribute('data-outfit-action-video')
   }
 
   /**
    * 原生动作视频：能播就铺一条透明 WebM，帧率/时长不受图集协议限制。
    *
-   * 返回 true 表示已接管本动作；解码失败的一律记进 state.videoBroken，之后
-   * 同一个动作直接走胶片条，不会每次都白试一遍。
+   * 优先当前装扮的专属动作视频（装扮动作表命中时用那条）；没有或解码失败，
+   * 回落到通用动作视频（当前无装扮的样子），再不行才走胶片条/SVG。
+   * 解码失败按 URL 记进 state.videoBroken，同一个 URL 不再重试。
+   *
+   * 返回 true 表示已接管本动作。
    */
   const setVideoAction = (characterId, actionId) => {
-    const video = petActionVideo(characterId, actionId)
     const layer = videoLayer()
-    if (!video || !layer) return false
+    if (!layer) return false
     if (!transparentVideoOk()) return false
-    if (state.videoBroken.has(`${characterId}:${actionId}`)) return false
     // 关了动效（或系统要求减少动态效果）就不放视频：退回胶片条，它的 CSS 动画会被暂停，
     // 等于定格在片段第一帧，比让整个角色消失好
     const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
     if (root.getAttribute('data-motion') === 'off' || reduced) return false
+    const outfitId = store.getSettings().outfit ?? 'none'
+    const outfitVideo = petOutfitActionVideo(characterId, actionId, outfitId)
+    const genericVideo = petActionVideo(characterId, actionId)
+    const candidates = [outfitVideo, genericVideo]
+      .filter(Boolean)
+      .filter((video, index, all) => all.findIndex((other) => other.url === video.url) === index)
+    const video = candidates.find((candidate) => !state.videoBroken.has(candidate.url))
+    if (!video) return false
     if (layer.getAttribute('src') !== video.url) {
       layer.setAttribute('src', video.url)
       layer.load()
@@ -1230,11 +1280,14 @@ function petCreateOverlay(deps) {
     void layer.offsetWidth
     layer.setAttribute('data-video', actionId)
     root.setAttribute('data-clip-active', 'video')
+    if (video === outfitVideo) root.setAttribute('data-outfit-action-video', '')
+    else root.removeAttribute('data-outfit-action-video')
     const markBroken = () => {
-      state.videoBroken.add(`${characterId}:${actionId}`)
-      // 本动作还在演：摘掉视频，退回胶片条（没有胶片条就露出位图本体）
+      state.videoBroken.add(video.url)
+      // 本动作还在演：先试下一个候选（装扮版坏了退通用版），都不行再退胶片条
       if (root.getAttribute('data-clip-active') === 'video') {
         clearNative()
+        if (setVideoAction(characterId, actionId)) return
         if (state.action) setClip(state.action)
       }
     }

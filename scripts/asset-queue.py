@@ -6,6 +6,7 @@ asset-queue.py —— 噜噜素材队列的机器接口（给「每 6 小时值�
 
   docs/state-video-progress.md   状态视频（含动作素材的复查记录）
   docs/outfit-video-queue.md     六件装扮 × 六状态 = 36 条
+  docs/outfit-action-queue.md    六件装扮 × 14 个动作 = 84 条（2026-12-27 新增）
 
 这个脚本只做三件事，其余判断留给值守那轮：
 
@@ -13,12 +14,13 @@ asset-queue.py —— 噜噜素材队列的机器接口（给「每 6 小时值�
   list            列出全部条目与状态
   mark <id> ...   把某条的状态写回文档（人读的地方永远是准的）
 
-条目 id：`state:focus` / `outfit:scarf:idle`
+条目 id：`state:focus` / `outfit:scarf:idle` / `outfit-action:scarf:dumpling`
 
 用法：
   python3 scripts/asset-queue.py next --json
   python3 scripts/asset-queue.py list
   python3 scripts/asset-queue.py mark outfit:scarf:idle --status done --note "即梦 Seedance 1.0 Fast，6/6 状态已出"
+  python3 scripts/asset-queue.py mark outfit-action:scarf:dumpling --status done --note "即梦 10 分，QC 1.8"
 """
 from __future__ import annotations
 
@@ -33,6 +35,7 @@ STATUS_TODO = {"todo", "needs-reshoot", ""}
 
 STATE_DOC = "docs/state-video-progress.md"
 OUTFIT_DOC = "docs/outfit-video-queue.md"
+OUTFIT_ACTION_DOC = "docs/outfit-action-queue.md"
 # 装扮队列里「一行六个状态」的顺序（与队列表 1–6 行的写法一致）
 STATES_ORDER = ["idle", "thinking", "sleep", "alert", "celebrate", "focus"]
 
@@ -134,8 +137,43 @@ def parse_outfit_doc(root: Path) -> list[dict]:
     return items
 
 
+def parse_outfit_action_doc(root: Path) -> list[dict]:
+    """装扮动作队列表：| # | 装扮 | 动作 | status | 备注 |。
+
+    84 条一行一条，不压区间；status 在第 4 格，备注在第 5 格（mark 的通用逻辑会
+    把 --note 追加到最后一格）。文件不存在时当作空队列（临时测试仓库兼容）。
+    """
+    path = root / OUTFIT_ACTION_DOC
+    if not path.is_file():
+        return []
+    items: list[dict] = []
+    for index, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        if not line.startswith("|"):
+            continue
+        cells = [cell for cell in line.strip().strip("|").split("|")]
+        if len(cells) < 5:
+            continue
+        first, outfit, action = clean(cells[0]), clean(cells[1]), clean(cells[2])
+        if not re.fullmatch(r"\d+", first):
+            continue
+        if not re.fullmatch(r"[a-z]+", outfit) or not re.fullmatch(r"[a-z]+", action):
+            continue
+        items.append({
+            "id": f"outfit-action:{outfit}:{action}",
+            "kind": "outfit-action",
+            "outfit": outfit,
+            "action": action,
+            "priority": 200 + int(first),
+            "status": status_of(cells[3]),
+            "status_cell": cells[3],
+            "source": OUTFIT_ACTION_DOC,
+            "line": index,
+        })
+    return items
+
+
 def load(root: Path) -> list[dict]:
-    return parse_state_doc(root) + parse_outfit_doc(root)
+    return parse_state_doc(root) + parse_outfit_doc(root) + parse_outfit_action_doc(root)
 
 
 def cmd_list(root: Path, as_json: bool) -> int:

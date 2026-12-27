@@ -44,3 +44,12 @@ test('asset-qc：普通 action 仍按整幅前景/角色高度（scene 分支不
   assert.ok(result.checks.some((c) => c.name === '角色高度'))
   assert.ok(!result.checks.some((c) => c.name === '主体高度'))
 })
+
+test('asset-qc：outfit-action 和 action 同一套动作判据（2026-12-27 装扮动作队列）', () => {
+  const result = qc(['assets/anim-cheer.webm', '--kind', 'outfit-action', '--json'])
+  assert.equal(result.kind, 'outfit-action')
+  assert.equal(result.ok, true, result.checks.filter((c) => !c.ok).map((c) => c.name).join(', '))
+  assert.ok(result.checks.some((c) => c.name === '角色高度'))
+  assert.ok(result.checks.some((c) => c.name === '时长'))
+  assert.match(result.checks.find((c) => c.name === '时长').detail, /期望 0\.8–2\.6s/)
+})

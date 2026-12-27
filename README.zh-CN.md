@@ -193,7 +193,7 @@ node scripts/build.mjs
 
 运行时这类形象走 `kind: 'anim'`：一张 vid 元素都没有，就是背景图按 `steps(1,end)` 逐帧平移（`background-size: N00% 100%`），帧时长来自素材本身（GIF 的 duration、视频按 fps 折算）。所以**GIF 的 256 色问题不存在**，也不会因为解码器差异发灰。
 
-边界要说清楚：一条动图循环只能表达「一个状态」（通常是待机）。思考 / 审批 / 完成的提示仍旧靠头顶进度环、未读徽标和气泡文字，不会假装它在做 9 种动作。想要分状态动画，只有 Codex 协议图集（8 列 × 11 行）那条路，也就是内置噜噜走的路。
+边界要说清楚：一条动图循环只能表达「一个状态」（通常是待机）。思考 / 审批 / 完成的提示仍旧靠头顶进度环、未读徽标和气泡文字，不会假装它在做 9 种动作。想要分状态动画，只有 Codex 协议图集（8 列 × 9 行；带注视帧的 11 行）那条路，也就是内置噜噜走的路。
 
 **素材要求**：2–4 秒、镜头别动、主体完整不裁剪、背景越干净越好（纯色/纯白最理想，抠底最稳）；短边 ≥400px。带水印的帧脚本不会自动去水印，尽量挑无水印的。
 
@@ -224,7 +224,9 @@ python3 scripts/video-to-clip.py --in ~/.hermes/cache/scratch/act/cheer.mp4 --ac
 
 胶片条在 `PET_ACTION_CLIPS` 登记 `{ url, frameW, frameH, frames, stepMs }`，`setClip()` 挂 `data-clip` 后由 `steps(1,end)` 离散换帧 —— 和位图动作同一套机制。两条路都是「整只换姿势」，不是「噜噜身上叠一个道具」。
 
-现状：**12 个动作全部接了原生动作视频**（`PET_ACTION_VIDEOS` 一条扁平的 actionId → 素材表）：newyear 2.21s / lion 2.58s / fireworks 2.42s / redpacket 2.21s / fu 2.42s / dumpling 2.21s / shy 1.79s / cheer 1.83s / dizzy 2.00s / spin 1.21s / roll 1.58s / hop 1.21s。素材全部来自腾讯云 TokenHub 的 `MiniMax-Video-H3-Max`（480P / 5s 图生视频 + 绿幕首帧，`prompt_expansion_mode=disabled`），13 条出片共 ¥21.45。
+现状：**12 个动作全部接了原生动作视频**（`PET_ACTION_VIDEOS` 一条扁平的 actionId → 素材表）：newyear 2.21s / lion 2.58s / fireworks 2.42s / redpacket 2.21s / fu 2.42s / dumpling 2.21s / shy 1.79s / cheer 1.83s / dizzy 2.00s / spin 1.56s / roll 2.20s / hop 1.21s。初版素材全部来自腾讯云 TokenHub 的 `MiniMax-Video-H3-Max`（480P / 5s 图生视频 + 绿幕首帧，`prompt_expansion_mode=disabled`），13 条出片共 ¥21.45。之后陆续重出：2026-12-25 `pat` / `feed`（TapNow Seedance 2.0 Mini），2026-12-26 `newyear` / `fu` / `fireworks` / `redpacket`（即梦 Seedance 1.0 Fast），2026-12-27 `dumpling`（即梦 Seedance 1.0 Fast）——旧 `dumpling` 平均绝对差只有 0.081，实际就是一张定格，新片 1.856，源片绿幕漂移用 `--key-mode adaptive` 抠。
+
+**装扮动作视频（2026-12-27 起）**：`PET_OUTFIT_ACTION_VIDEOS`（装扮 → 动作 → 素材）。戴装扮时 `setVideoAction` 优先播 `assets/outfit-<装扮>-<动作>.webm`，没有或解码失败再回落通用 `anim-<动作>.webm`；未登记组合仍然是无装扮的样子。队列 `docs/outfit-action-queue.md`（6 件 × 14 个动作 = 84 条）：2026-12-27 默认围巾的 `dumpling` / `spin` 已接；`hop` 首版 5s 连续蹦到 4.2s、截不出 1.2s 的站姿起止，标了 `needs-reshoot`（下轮用即梦「首尾帧」重出）。2D SVG 装扮层在动作期间仍然让位，不再假装有装扮；装扮只从真渲进画面的动作素材里来。
 
 生成经验（写下来免得再踩）：
 
@@ -487,7 +489,7 @@ python3 scripts/video-to-webm.py --video /tmp/maxtube/out/cheer.mp4 --action che
 
 2026-11-02 第二轮（活动流 / 预警 / 日记 / 图集）：`npm run verify` 重启前 **128/128**（`/pet/**` 404 的降级路径通过）；删掉矢量形象、菜单改为视口内落点后为 **126/126**（部分矢量/形象断言合并）。单元测试 **16/16**，另有 host 侧 `test/host.test.mjs` **16/16**（`node --test test/host.test.mjs`）。新增断言：`data-live` 只在 on/off 之间、`data-usage` 取值合法、占用条元素存在、`/pet/activity` 离线时降级为 off 且不报错、设置里活动流状态行 / 每日日记块 / 图集导入入口 / 预警阈值默认 70-88；在线时额外验 `/pet/activity` 快照合法、`data-live=on`、`/pet/diary` 返回可读短句。新增单测：优先级表与仲裁、host 状态映射（approval/error→alert、tool→thinking、done→celebrate）、工具名→相位（todo_write 判"排计划"、web_search 判"上网查"）、时长格式化、上下文等级阈值、回合文案成败、轮询器（水位 after=7 前移、连续失败降级）、标题闪烁恢复原文、图集注册（非法 id/行数/mime 被拒、重复注册幂等、CSS 里出现 `/pet/skins/<id>.webp`）。
 
-单元测试（`npm test`，23 个用例 + `test/assets.test.mjs` 5 个）覆盖：自备形象流水线（图片 → 抠底/裁边/缩放 → 内联数据模块）、包名/版本/补丁 id 一致、矢量角色配色 JS↔CSS 逐 token 对齐、位图协议（8 列×11 行、9 动作行号与帧数、慢速 idle = 1.8×、状态→动作投影、拖拽左右朝向、生成 10 组 keyframes、素材体积预算与 URL 直供）、中英键集合相同、store 等级数学与持久化与跨天连续、状态优先级与事件检测（Map/对象两种快照）、bundle 形状与导出名、动作库（id 唯一 / 每类非空 / 时长 1–3s / 每个 effect 都有对应关键帧与 `data-act` 规则 / 粒子数量与取整 / 空闲自演只在轻动作池里）。
+单元测试（`npm test`，23 个用例 + `test/assets.test.mjs` 5 个）覆盖：自备形象流水线（图片 → 抠底/裁边/缩放 → 内联数据模块）、包名/版本/补丁 id 一致、矢量角色配色 JS↔CSS 逐 token 对齐、位图协议（8 列 × 9/11 行、9 动作行号与帧数、慢速 idle = 1.8×、状态→动作投影、拖拽左右朝向、生成 10 组 keyframes、素材体积预算与 URL 直供）、中英键集合相同、store 等级数学与持久化与跨天连续、状态优先级与事件检测（Map/对象两种快照）、bundle 形状与导出名、动作库（id 唯一 / 每类非空 / 时长 1–3s / 每个 effect 都有对应关键帧与 `data-act` 规则 / 粒子数量与取整 / 空闲自演只在轻动作池里）。
 
 ## 已知边界
 

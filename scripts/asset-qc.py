@@ -13,6 +13,8 @@ asset-qc.py —— 透明 WebM 素材的机器判据（值守流程里「验收�
   场景动作   `--kind scene`（2026-12-26 起）：整幅场景/特效烘进视频时只量**最大连通
              主体**（角色）的高度/宽高比/帧间差；高度放宽到 200–412px（接受角色小一档）、
              透明 20%–95%。烟花等与角色不相连的额外物体不参与测量。
+  装扮动作   `--kind outfit-action`（2026-12-27 起）：装扮动作视频与普通动作共用同一套
+             动作判据，仅用于区分队列素材类型（时长 0.8–2.6s、高 340–412、宽高比 ≤1.0/1.2）。
 
 阈值是拿**已经验收通过的素材**（assets/state-idle.webm、anim-cheer.webm 等）标定出来的，
 换画布协议时记得重新标。
@@ -74,7 +76,13 @@ LIMITS = {
         "aspectMax": (None, 1.2),
         "meanAbsDiff": (0.3, None),
     },
-    "duration": {"action": (0.8, 2.6), "scene": (0.8, 2.6), "state": (3.5, 6.5), "outfit": (3.5, 6.5)},
+    "duration": {
+        "action": (0.8, 2.6),
+        "outfit-action": (0.8, 2.6),
+        "scene": (0.8, 2.6),
+        "state": (3.5, 6.5),
+        "outfit": (3.5, 6.5),
+    },
 }
 
 
@@ -277,7 +285,7 @@ def judge(stats: dict, meta: dict, kind: str) -> list[dict]:
 def main() -> int:
     ap = argparse.ArgumentParser(description="透明 WebM 素材机读判据")
     ap.add_argument("video")
-    ap.add_argument("--kind", default="action", choices=["action", "state", "outfit", "scene"])
+    ap.add_argument("--kind", default="action", choices=["action", "outfit-action", "state", "outfit", "scene"])
     ap.add_argument("--json", action="store_true", help="只输出 JSON（值守里好接）")
     ap.add_argument("--step", type=int, default=1, help="隔几帧采样一次（长素材省时间）")
     args = ap.parse_args()

@@ -143,6 +143,40 @@ test('原生动作：每个动作一条透明视频 + 胶片条回退，时长�
   assert.ok(!bundle.includes('data:video/webm;base64,'), '动作视频不应再内联进 bundle')
 })
 
+test('装扮动作：表里每条都有素材、时长贴动作，未登记的回落通用动作', () => {
+  const { get } = loadSources(['characters.js', 'actions.js'])
+  const videos = get('PET_OUTFIT_ACTION_VIDEOS')
+  const actions = get('PET_ACTIONS')
+  const byId = new Map(actions.map((action) => [action.id, action]))
+  const outfits = new Set(['scarf', 'beret', 'glasses', 'headphones', 'santa', 'backpack'])
+  for (const [outfitId, byAction] of Object.entries(videos)) {
+    assert.ok(outfits.has(outfitId), `${outfitId} 不是已知装扮`)
+    for (const [actionId, video] of Object.entries(byAction)) {
+      const action = byId.get(actionId)
+      assert.ok(action, `${outfitId}:${actionId} 在 PET_ACTIONS 里不存在`)
+      const match = /^__DSH_PET_ASSET_([A-Z0-9_]+)__$/.exec(video.url)
+      assert.ok(match, `${outfitId}:${actionId} 必须是构建期占位符，不能直接写 URL`)
+      const file = `assets/${match[1].toLowerCase().replace(/_/g, '-')}.webm`
+      assert.ok(existsSync(join(ROOT, file)), `${file} 不存在`)
+      assert.ok(statSync(join(ROOT, file)).size > 1024, `${file} 太小，像是空文件`)
+      assert.ok(
+        Math.abs(video.seconds - (action.seconds ?? 2)) <= 0.3,
+        `${outfitId}:${actionId} 视频 ${video.seconds}s 与动作 ${action.seconds}s 差太多`,
+      )
+    }
+  }
+  assert.equal(get('petOutfitActionVideo')('lulu', 'dumpling', 'none'), null, '不穿装扮时不走装扮动作表')
+  assert.equal(get('petOutfitActionVideo')('lulu', 'dumpling', '__no_such__'), null, '未登记装扮回落通用动作')
+  videos.__test__ = { dumpling: { url: '/pet/assets/outfit-test-dumpling.webm', seconds: 2.2 } }
+  assert.equal(
+    get('petOutfitActionVideo')('lulu', 'dumpling', '__test__')?.url,
+    '/pet/assets/outfit-test-dumpling.webm',
+    '命中装扮动作表时返回装扮版',
+  )
+  assert.equal(get('petOutfitActionVideo')('lulu', 'hop', '__test__'), null, '同装扮未登记的动作回落')
+  delete videos.__test__
+})
+
 test('摸摸/喂食：独立菜单入口，动作本身隐藏且各有专属视频', () => {
   const { get } = loadSources(['characters.js', 'actions.js'])
   const ACTIONS = get('PET_ACTIONS')
@@ -225,7 +259,11 @@ test('位图形象：图集协议、动作表与 host 直供素材', () => {
   assert.match(css, /\[data-action='idle'\] \{ animation-name: dsh-pet-sprite-lulu-idle; animation-duration: 1100ms; \}/)
   // 离散换帧（每帧停住，不做插值）由静态样式表统一给，不在生成 CSS 里
   assert.match(read('styles/pet.css'), /animation-timing-function: steps\(1, end\)/)
-  assert.match(read('styles/pet.css'), /\.dsh-pet-sprite \{[^}]*background-size: 800% 1100%/)
+  // 取帧走的是绝对像素（192×208 一格），图集本身必须按原始尺寸摆放：
+  // 之前写死 800%×1100% 把 9 行图集拉伸成 11 行，点击（happy/wave）和拖拽（run*）
+  // 切回图集时一格跨两行，一只噜噜被切成上下两截（2026-12-24 用户反馈）。
+  assert.match(read('styles/pet.css'), /\.dsh-pet-sprite \{[^}]*background-size: auto;/)
+  assert.doesNotMatch(read('styles/pet.css'), /\.dsh-pet-sprite \{[^}]*background-size: 800%/)
 
   // 素材文件：存在、体积在预算内、构建期被内联
   const asset = join(ROOT, 'assets/lulu.webp')
@@ -259,6 +297,24 @@ test('常驻状态视频：每个状态都用循环 WebM，素材走 host 直供
   assert.match(get('petStateVideo')('lulu', 'alert').url, /STATE_ALERT/)
   assert.match(get('petStateVideo')('lulu', 'celebrate').url, /STATE_CELEBRATE/)
   assert.match(get('petStateVideo')('lulu', 'thinking').url, /STATE_THINKING/)
+
+  // 旧共用状态视频（左偏 x≈112、偏小 337/396）必须带站位归一化；
+  // 已经对齐的 alert/celebrate 不能再被缩放（否则和动作视频/装扮层错位）
+  for (const name of ['idle', 'thinking', 'sleep', 'focus']) {
+    const framing = get('petStateVideo')('lulu', name).framing
+    assert.ok(framing, `${name} 缺少 framing：旧视频左偏偏小，直接播会和装扮 SVG 对不上`)
+    assert.ok(framing.cx < 150, `${name} 的 cx 应是左偏的旧站位，实际 ${framing.cx}`)
+    assert.ok(framing.scale > 1.01 && framing.scale < 1.4, `${name} 的放大倍数不合理：${framing.scale}`)
+    assert.ok(framing.bottom > 330 && framing.bottom < 370, `${name} 的源基线不合理：${framing.bottom}`)
+    assert.ok(framing.target > 380 && framing.target <= 406, `${name} 的归一化基线不合理：${framing.target}`)
+  }
+  for (const name of ['alert', 'celebrate']) {
+    assert.equal(get('petStateVideo')('lulu', name).framing, undefined, `${name} 已经对齐，不该再挂 framing`)
+  }
+  // 视频层必须真的消费这些变量（transform 同时在 translate/scale 里带上 --pet-state-*）
+  const stateCss = read('styles/pet.css')
+  assert.match(stateCss, /\.dsh-pet-state \{[^}]*--pet-state-scale: 1;/)
+  assert.match(stateCss, /\.dsh-pet-state \{[^}]*var\(--pet-state-tx\)[^}]*var\(--pet-state-scale\)/)
 
   const markup = get('petSpriteMarkup')('lulu')
   assert.match(markup, /class="dsh-pet-state"/, '位图形象的 DOM 要有状态视频层')

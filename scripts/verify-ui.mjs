@@ -692,6 +692,7 @@ async function main() {
       action: element.getAttribute('data-action'),
       image: style.backgroundImage,
       position: style.backgroundPosition,
+      backgroundSize: style.backgroundSize,
       animation: style.animationName,
       duration: style.animationDuration,
       scale: root.style.getPropertyValue('--pet-sprite-scale'),
@@ -756,6 +757,67 @@ async function main() {
   check(WIDTHS[0].width, '动作表生成完整（9 动作 + 慢速 idle）', sprite.actionCount === 10 && sprite.hasIdleSlow, `${sprite.actionCount} 个 keyframes`)
   check(WIDTHS[0].width, '尺寸 136 档下缩放比正确', Math.abs(Number(sprite.scale) - 136 / 208) < 0.01, `scale=${sprite.scale}`)
   check(WIDTHS[0].width, '位图按比例渲染', Math.abs(sprite.height - 136) <= 2 && Math.abs(sprite.width - Math.round(192 * (136 / 208))) <= 2, `${sprite.width}×${sprite.height}px`)
+  // 图集朝 external 原图取格：background-position 是 192×208 的绝对像素，background-size
+  // 一旦不是原始尺寸就会跨行取格（点击/拖拽切回图集时整只被切成上下两截）。
+  check(WIDTHS[0].width, '图集按原始像素取格（background-size: auto）', sprite.backgroundSize === 'auto', `backgroundSize=${sprite.backgroundSize}`)
+
+  // 图集站位：拖拽 / 点击 happy 走 2D 图集，角色必须站在规范站位（192×208 格中心
+  // x=96、脚底 y≈203）。旧图集 idle/run 行角色左偏又偏小（cx≈56、底≈172），拖拽时
+  // 固定 100×100 坐标的 SVG 装扮层就会飘到肚子边（2026-12-25 用户反馈）。
+  const atlasFrameGeometry = await page.evaluate(async () => {
+    const img = new Image()
+    img.src = '/pet/assets/lulu.webp'
+    await img.decode()
+    const rows = ['idle', 'runRight', 'runLeft', 'wave', 'jump', 'failed', 'waiting', 'working', 'review']
+    const cell = document.createElement('canvas')
+    cell.width = 192
+    cell.height = 208
+    const ctx = cell.getContext('2d', { willReadFrequently: true })
+    const out = {}
+    for (let row = 0; row < rows.length; row += 1) {
+      const centers = []
+      const bottoms = []
+      for (let col = 0; col < 8; col += 1) {
+        ctx.clearRect(0, 0, 192, 208)
+        ctx.drawImage(img, col * 192, row * 208, 192, 208, 0, 0, 192, 208)
+        const data = ctx.getImageData(0, 0, 192, 208).data
+        let minX = 999
+        let maxX = -1
+        let maxY = -1
+        for (let y = 0; y < 208; y += 1) {
+          for (let x = 0; x < 192; x += 1) {
+            if (data[(y * 192 + x) * 4 + 3] > 200) {
+              if (x < minX) minX = x
+              if (x > maxX) maxX = x
+              if (y > maxY) maxY = y
+            }
+          }
+        }
+        if (maxX < 0) continue
+        centers.push((minX + maxX) / 2)
+        bottoms.push(maxY)
+      }
+      centers.sort((a, b) => a - b)
+      bottoms.sort((a, b) => a - b)
+      out[rows[row]] = {
+        frames: centers.length,
+        cx: centers[Math.floor(centers.length / 2)] ?? -1,
+        bottom: bottoms[Math.floor(bottoms.length / 2)] ?? -1,
+      }
+    }
+    return out
+  })
+  const alignedRows = ['idle', 'runRight', 'runLeft', 'wave', 'failed', 'waiting', 'working']
+  const atlasAligned = alignedRows.every((row) => {
+    const geometry = atlasFrameGeometry[row]
+    return geometry && geometry.frames > 0 && Math.abs(geometry.cx - 96) <= 4 && geometry.bottom >= 199 && geometry.bottom <= 205
+  })
+  check(
+    WIDTHS[0].width,
+    '图集各行动作角色站在规范站位（cx≈96、脚底≈203，拖拽/点击装扮不飘）',
+    atlasAligned,
+    alignedRows.map((row) => `${row}:${Math.round(atlasFrameGeometry[row]?.cx)}/${atlasFrameGeometry[row]?.bottom}`).join(' '),
+  )
 
   const posA = await page.evaluate(() => getComputedStyle(document.querySelector('.dsh-pet-sprite')).backgroundPosition)
   await page.waitForTimeout(420)
@@ -929,6 +991,86 @@ async function main() {
   check(WIDTHS[0].width, '图集走 host 直供', luluOnly.servedImage, `background-image=${luluOnly.servedImage}`)
   check(WIDTHS[0].width, '位图噜噜挂了一层常驻状态视频（顶掉图集帧）', luluOnly.idleLayers === 1, `idle 层=${luluOnly.idleLayers}`)
   check(WIDTHS[0].width, '位图缩略图按 9 行图集缩放（800%×900%）', luluOnly.thumbRule, `backgroundSize=${luluOnly.backgroundSize}`)
+
+  // ── 旧共用状态视频站位归一化（outfit:none 走 state-*.webm）────────────
+  // idle/thinking/sleep/focus 的左偏小图在视频层按 framing 归一化到规范站位；
+  // 装扮版视频已经对齐，不能再叠归一化（否则反过来错位）。
+  await page.evaluate(() => {
+    const key = 'dsh-pet:settings:v1'
+    const current = JSON.parse(localStorage.getItem(key) ?? '{}')
+    localStorage.setItem(key, JSON.stringify({ ...current, character: 'lulu', outfit: 'none', size: 136 }))
+  })
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('[data-dsh-pet] .dsh-pet-state', { state: 'attached', timeout: 30000 })
+  await page.waitForTimeout(700)
+  const sharedFraming = await page.evaluate(() => {
+    const root = document.querySelector('[data-dsh-pet]')
+    const layer = root.querySelector('.dsh-pet-state')
+    const matrix = new DOMMatrixReadOnly(getComputedStyle(layer).transform)
+    const k = Number(root.style.getPropertyValue('--pet-sprite-scale'))
+    return {
+      state: root.getAttribute('data-state'),
+      active: root.hasAttribute('data-state-video'),
+      outfitVideo: root.hasAttribute('data-outfit-video'),
+      src: layer.currentSrc,
+      scale: Number(layer.style.getPropertyValue('--pet-state-scale') || 0),
+      tx: layer.style.getPropertyValue('--pet-state-tx'),
+      ty: layer.style.getPropertyValue('--pet-state-ty'),
+      matrix: { a: matrix.a, e: matrix.e, f: matrix.f },
+      k,
+    }
+  })
+  const framedStates = ['idle', 'thinking', 'sleep', 'focus']
+  const expectFramed = framedStates.includes(sharedFraming.state)
+  const sharedFramedOk = expectFramed
+    ? sharedFraming.active
+      && sharedFraming.outfitVideo === false
+      && sharedFraming.scale > 1.01
+      && sharedFraming.matrix.a > sharedFraming.k * 1.01
+      && sharedFraming.matrix.e > 0
+      && sharedFraming.matrix.f > 0
+    : sharedFraming.scale === 0
+  check(
+    WIDTHS[0].width,
+    '不戴装扮的共用状态视频按规范站位归一化（居中放大，不再偏左）',
+    sharedFramedOk,
+    JSON.stringify(sharedFraming),
+  )
+  await page.evaluate(() => {
+    const key = 'dsh-pet:settings:v1'
+    const current = JSON.parse(localStorage.getItem(key) ?? '{}')
+    localStorage.setItem(key, JSON.stringify({ ...current, outfit: 'scarf' }))
+  })
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('[data-dsh-pet] .dsh-pet-state', { state: 'attached', timeout: 30000 })
+  await page.waitForTimeout(500)
+  const outfitFraming = await page.evaluate(() => {
+    const root = document.querySelector('[data-dsh-pet]')
+    const layer = root.querySelector('.dsh-pet-state')
+    const matrix = new DOMMatrixReadOnly(getComputedStyle(layer).transform)
+    const k = Number(root.style.getPropertyValue('--pet-sprite-scale'))
+    return {
+      state: root.getAttribute('data-state'),
+      outfit: root.getAttribute('data-outfit'),
+      active: root.hasAttribute('data-state-video'),
+      outfitVideo: root.hasAttribute('data-outfit-video'),
+      src: layer.currentSrc,
+      scale: layer.style.getPropertyValue('--pet-state-scale'),
+      matrix: { a: matrix.a, e: matrix.e, f: matrix.f },
+      k,
+    }
+  })
+  check(
+    WIDTHS[0].width,
+    '装扮版状态视频不叠共用归一化（戴着围巾时按原片居中播、变换只剩档位缩放）',
+    outfitFraming.outfit === 'scarf'
+      && outfitFraming.outfitVideo === true
+      && outfitFraming.scale === ''
+      && Math.abs(outfitFraming.matrix.a - outfitFraming.k) < 1e-4
+      && Math.abs(outfitFraming.matrix.e) < 1e-4
+      && Math.abs(outfitFraming.matrix.f) < 1e-4,
+    JSON.stringify(outfitFraming),
+  )
 
   // ── 右键菜单落点：贴边（尤其右上角）不许被视口裁掉 ──────────────────
   // 用户原话："噜噜如果在右上角，右键点击它弹窗会被页面边缘遮挡很多"
@@ -1177,7 +1319,42 @@ async function main() {
   await page.mouse.move(flickX - 200, flickY - 60, { steps: 3 })
   await page.waitForTimeout(40)
   const dragTilt = await page.evaluate(() => getComputedStyle(document.querySelector('[data-dsh-pet] .dsh-pet-figure')).rotate)
+  const dragLook = await page.evaluate(() => {
+    const root = document.querySelector('[data-dsh-pet]')
+    const sprite = root.querySelector('.dsh-pet-sprite')
+    const outfit = root.querySelector('.dsh-pet-outfit-layer')
+    const stateVideo = root.querySelector('.dsh-pet-state')
+    return {
+      state: root.getAttribute('data-state'),
+      action: sprite?.getAttribute('data-action'),
+      backgroundSize: sprite ? getComputedStyle(sprite).backgroundSize : '',
+      spriteVisible: sprite ? getComputedStyle(sprite).visibility : '',
+      outfit: root.getAttribute('data-outfit'),
+      outfitLayerDisplay: outfit ? getComputedStyle(outfit).display : '',
+      stateVideoActive: root.hasAttribute('data-state-video'),
+      outfitVideo: root.hasAttribute('data-outfit-video'),
+      stateVideoSrc: stateVideo?.currentSrc ?? '',
+      stateVideoPaused: stateVideo?.paused ?? null,
+      stateVideoDisplay: stateVideo ? getComputedStyle(stateVideo).display : '',
+    }
+  })
   check(WIDTHS[0].width, '拖拽时整只会倾斜（手感层生效）', dragTilt !== 'none' && dragTilt !== '0deg', `rotate=${dragTilt}`)
+  check(
+    WIDTHS[0].width,
+    '拖拽时保持原状态视频在播（不切 2D 图集，画风/装扮和原视频一致）',
+    dragLook.state === 'drag'
+      && dragLook.action === 'runLeft'
+      && dragLook.backgroundSize === 'auto'
+      && dragLook.spriteVisible === 'hidden'
+      && dragLook.outfit === 'scarf'
+      && dragLook.outfitLayerDisplay === 'none'
+      && dragLook.stateVideoActive === true
+      && dragLook.outfitVideo === true
+      && /\/pet\/assets\/outfit-scarf-[a-z]+\.webm/.test(dragLook.stateVideoSrc)
+      && dragLook.stateVideoPaused === false
+      && dragLook.stateVideoDisplay === 'block',
+    JSON.stringify(dragLook),
+  )
   await page.waitForTimeout(140)
   await page.mouse.up()
   await page.waitForTimeout(260)
@@ -1334,6 +1511,7 @@ async function main() {
         size: style?.backgroundSize ?? null,
         videoDisplay: videoStyle?.display ?? null,
         videoSrc: (video?.getAttribute('src') ?? '').slice(0, 160),
+        outfitActionVideo: root.hasAttribute('data-outfit-action-video'),
         idleActive: root.hasAttribute('data-state-video'),
         idleDisplay: layerDisplay('.dsh-pet-state'),
         videoPaused: video?.paused ?? null,
@@ -1500,12 +1678,12 @@ async function main() {
   check(
     WIDTHS[0].width,
     '噜噜鼓掌：透明 WebM 已加载并在播',
-    /\/pet\/assets\/anim-cheer\.webm/.test(cheerState.videoSrc) && cheerState.videoPaused === false && (cheerState.videoTime ?? 0) > 0.05,
+    /\/pet\/assets\/(anim-cheer|outfit-[a-z]+-cheer)\.webm/.test(cheerState.videoSrc) && cheerState.videoPaused === false && (cheerState.videoTime ?? 0) > 0.05,
     JSON.stringify({ src: cheerState.videoSrc, paused: cheerState.videoPaused, t: cheerState.videoTime, dur: cheerState.videoDuration }),
   )
   check(
     WIDTHS[0].width,
-    '噜噜鼓掌：视频时长贴合动作（1.8s 动作配 1.83s 片段）',
+    '噜噜鼓掌：视频时长贴合动作（1.8s 动作配 1.8–1.83s 片段）',
     Math.abs((cheerState.videoDuration ?? 0) - 1.83) < 0.15,
     `duration=${cheerState.videoDuration}`,
   )
@@ -1539,7 +1717,7 @@ async function main() {
   for (const id of ALL_ACTIONS) {
     const played = await playNativeAction(id)
     const ok = played.mode === 'video'
-      && played.videoSrc.includes('/pet/assets/anim-')
+      && /\/pet\/assets\/(anim-|outfit-[a-z]+-)/.test(played.videoSrc)
       && played.videoDisplay === 'block'
     if (!ok) missing.push({ id, act: played.act, mode: played.mode, src: played.videoSrc, display: played.videoDisplay })
     await page.waitForTimeout(120)
@@ -1577,6 +1755,20 @@ async function main() {
       && afterClips.videoPaused === true,
     JSON.stringify(afterClips),
   )
+
+  // 2026-12-27：装扮动作视频到位后，戴着默认红围巾必须优先播 outfit-scarf-<动作>.webm，
+  // 不能还播无装扮的 anim-<动作>.webm；动作结束后属性要清掉。
+  const scarfDumpling = await playNativeAction('dumpling')
+  check(
+    WIDTHS[0].width,
+    '装扮动作：戴着红围巾时吃饺子优先播装扮版',
+    scarfDumpling.mode === 'video'
+      && scarfDumpling.outfitActionVideo === true
+      && /\/pet\/assets\/outfit-scarf-dumpling\.webm/.test(scarfDumpling.videoSrc)
+      && scarfDumpling.videoPaused === false,
+    JSON.stringify({ src: scarfDumpling.videoSrc, mode: scarfDumpling.mode, outfitAction: scarfDumpling.outfitActionVideo, paused: scarfDumpling.videoPaused }),
+  )
+  await page.waitForTimeout(2300)
 
   // 重新加载：动作层仍只有一份（不能被上一次演出的节点留在 DOM 里）
   await page.evaluate(() => {

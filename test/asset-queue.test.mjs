@@ -26,6 +26,14 @@ const OUTFIT_DOC = `# 装扮素材队列
 | 7–12 | beret | idle…focus | todo |
 `
 
+const OUTFIT_ACTION_DOC = `# 装扮动作素材队列
+
+| # | 装扮 | 动作 | status | 备注 |
+|---|---|---|---|---|
+| 1 | scarf | dumpling | todo |  |
+| 2 | scarf | hop | todo |  |
+`
+
 const STATE_DOC = `# 状态视频进度
 
 ## 状态素材
@@ -35,13 +43,14 @@ const STATE_DOC = `# 状态视频进度
 | 1 | \`idle\` | \`assets/state-idle.webm\` | 即梦 | done | — |
 `
 
-function makeRepo() {
+function makeRepo({ withActions = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'dsh-pet-queue-'))
   writeFileSync(join(root, 'package.json'), '{"name":"tmp"}\n')
   mkdirSync(join(root, 'docs'))
   mkdirSync(join(root, 'scripts'))
   writeFileSync(join(root, 'docs/outfit-video-queue.md'), OUTFIT_DOC)
   writeFileSync(join(root, 'docs/state-video-progress.md'), STATE_DOC)
+  if (withActions) writeFileSync(join(root, 'docs/outfit-action-queue.md'), OUTFIT_ACTION_DOC)
   cpSync(join(REPO, 'scripts/asset-queue.py'), join(root, 'scripts/asset-queue.py'))
   return root
 }
@@ -150,6 +159,41 @@ test('pending：next 先复查 pending，--skip-pending 继续本轮别的；pen
     assert.equal(exhausted.exhausted, true)
     assert.equal(exhausted.blocked, 6)
     assert.equal(exhausted.pending, 1)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('真实队列：装扮动作 6 件 × 14 动作 = 84 条，默认围巾先出', () => {
+  const items = JSON.parse(execFileSync('python3', [join(REPO, 'scripts/asset-queue.py'), 'list', '--json'], { encoding: 'utf8' }))
+  const actions = items.filter((item) => item.kind === 'outfit-action')
+  assert.equal(actions.length, 84, '6 件装扮 × 14 个动作')
+  assert.deepEqual(
+    [...new Set(actions.map((item) => item.outfit))].sort(),
+    ['backpack', 'beret', 'glasses', 'headphones', 'santa', 'scarf'],
+  )
+  assert.equal(new Set(actions.map((item) => item.action)).size, 14)
+  assert.deepEqual(actions.slice(0, 3).map((item) => item.id), [
+    'outfit-action:scarf:dumpling',
+    'outfit-action:scarf:hop',
+    'outfit-action:scarf:spin',
+  ], '先默认装扮，再吃饺子/空闲自演动作')
+  assert.ok(actions.every((item) => item.priority >= 201), '装扮动作排在状态/装扮状态之后')
+})
+
+test('mark outfit-action：只改目标行，备注追加到最后一格', () => {
+  const root = makeRepo({ withActions: true })
+  try {
+    run(root, ['mark', 'outfit-action:scarf:dumpling', '--status', 'pending', '--note', 'workspace=test'])
+    const text = readFileSync(join(root, 'docs/outfit-action-queue.md'), 'utf8')
+    const dumpling = text.split('\n').find((line) => line.includes('| scarf | dumpling |'))
+    const hop = text.split('\n').find((line) => line.includes('| scarf | hop |'))
+    assert.match(dumpling, /\*\*pending\*\*/)
+    assert.match(dumpling, /workspace=test/)
+    assert.match(hop, /\| todo \|/, '不能顺手把 hop 也改掉')
+    const next = JSON.parse(run(root, ['next', '--json']))
+    assert.equal(next.id, 'outfit-action:scarf:dumpling', 'pending 的装扮动作优先复查')
+    assert.equal(next.pending, 1)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

@@ -18,11 +18,13 @@
 **2026-12-25 起的四项约定**（A–D）：
 - **A 调度**：每天 **00:05**（吃即梦当天回补的 40）与 **06:05**（收昨夜的慢队列）两轮；
   12:00 / 18:00 只在 TapNow / LibTV 等可用余额够时手动触发。不再每 6 小时空转 4 轮。
+  **00:05 轮若 `latest.json` 还是前一天的 0，不要直接 mark blocked**：即梦每天 00:00 回补
+  40 积分，先打开即梦确认当天回补已到账、更新 `latest.json` 再决定；06:05 轮主要复查 pending。
 - **B pending**：已提交等出片的慢队列用 `mark <id> --status pending --note "workspace=… 提交=HH:MM"`
   记录；`next` 会先返回 pending，下一轮先复查，**等待期间不要重复提交**；要跳过 pending 做别的用
   `next --skip-pending --json`。
-- **C 提示词模板**：统一用 `python3 scripts/watchdog-prompt.py --outfit <装扮> --state <状态> [--platform tapnow]`
-  生成，不再临场重写；绿幕/身份/镜头约束都固化在脚本里（见 §2）。
+- **C 提示词模板**：状态用 `python3 scripts/watchdog-prompt.py --outfit <装扮> --state <状态> [--platform tapnow]`，
+  动作（outfit-action 队列）用 `--action <动作>`；不再临场重写，绿幕/身份/镜头/装扮保持约束都固化在脚本里（见 §2）。
 - **D 余额单源**：只信 `/root/logs/checkin/latest.json`（09:00 签到巡查唯一写入；缺失/超过 36h 才回退
   `docs/platforms.md` + 最新日志，并跑 `/root/scripts/checkin/validate-balances.py`）。
   消费/充值后谁动账谁改对应 `balance` 与 `asOf`。
@@ -78,13 +80,23 @@ python3 scripts/asset-queue.py next --skip-pending --json   # 跳过待复查的
 python3 scripts/asset-queue.py next --skip-blocked --json   # 某条 blocked 后，本轮继续找可做的下一条
 ```
 
-队列的两份文档就是真相源，别另建 JSON：
+队列的三份文档就是真相源，别另建 JSON：
 
 - `docs/state-video-progress.md`（状态视频）
-- `docs/outfit-video-queue.md`（装扮视频）
+- `docs/outfit-video-queue.md`（装扮 × 状态 = 36 条）
+- `docs/outfit-action-queue.md`（装扮 × 动作 = 84 条，2026-12-27 新增；item id
+  `outfit-action:<装扮>:<动作>`，按 `source:line` 去读条目）
 
 `next` 输出里带 `source` 与 `line`，直接按行号去读那一条的提示词与要求。
 `--skip-blocked` / `--skip-pending` 若返回 `"exhausted": true` 表示剩余未完成条目全是 blocked/pending，本轮收工（不是队列全清）。
+
+**outfit-action 队列要点**（完整手册在 `docs/outfit-action-queue.md`）：素材名
+`outfit-<装扮>-<动作>.webm`，首帧 `images/outfits/<装扮>-01.png`，提示词用
+`watchdog-prompt.py --outfit <装扮> --action <动作>`；每件装扮 × 14 个动作（12 菜单 + pat/feed），
+先默认 `scarf`，同装扮内先 `dumpling` 与空闲自演池，再节日动作与 pat/feed。动作视频要截到
+`PET_ACTIONS.seconds` 同一时长；接 `PET_OUTFIT_ACTION_VIDEOS`（不是 `PET_ACTION_VIDEOS`），
+未登记的组合继续回落到通用 `anim-<动作>.webm`。`roll` 的躺倒姿态按队列手册里的「QC 例外」人眼验收，
+`fireworks` 按成片是否有真烟花选 `--kind scene` 或 `action`，别硬改阈值。
 
 ## 1. 选平台（按 `docs/platforms.md` 的可用性表，先确认额度）
 
@@ -238,7 +250,7 @@ python3 scripts/video-to-webm.py --video /tmp/xxx.mp4 --action <name> \
 ## 4. 机读 QC（不许跳）
 
 ```bash
-python3 scripts/asset-qc.py assets/<name>.webm --kind state|action|outfit --json
+python3 scripts/asset-qc.py assets/<name>.webm --kind state|action|outfit-action|outfit|scene --json
 ```
 
 判据是拿已验收素材标定的：角色高 340–412（状态素材另外要求离基准 396 不超过 10%）、
@@ -251,9 +263,10 @@ python3 scripts/asset-qc.py assets/<name>.webm --kind state|action|outfit --json
 > 平均绝对差算是 0.34–2.78，全过。现在 `asset-qc.py` 卡的是后者，变化像素占比只作参考值打印。
 > 静止对照（同一帧复制 301 次）平均绝对差 = 0.000，仍然会被拦下，所以判据没被放松。
 
-> **同轮发现的两处旧素材不一致**（不在本轮范围，别顺手改）：`anim-dumpling.webm` 0.081、
-> `anim-newyear.webm` 0.288 几乎不动，按新口径也过不了；`anim-roll.webm` 卡在角色高度/宽高比
-> ——那是躺倒姿态，属判据不适用而非素材坏。要动它们单独开一轮。
+> **同轮发现的两处旧素材不一致**：`anim-dumpling.webm` 0.081、`anim-newyear.webm` 0.288
+> 几乎不动，按新口径也过不了（`anim-newyear.webm` 2026-12-26 重出、`anim-dumpling.webm`
+> 2026-12-27 重出，均过新判据）；`anim-roll.webm` 卡在角色高度/宽高比
+> ——那是躺倒姿态，属判据不适用而非素材坏。
 
 ## 5. 人眼（脚本判不了的）
 
@@ -267,6 +280,7 @@ python3 scripts/asset-qc.py assets/<name>.webm --kind state|action|outfit --json
 | 状态 | `client-src/characters.js` 的 `PET_STATE_VIDEOS`：`{ url: '__DSH_PET_ASSET_STATE_X__', seconds, rate }` |
 | 动作 | `PET_ACTION_VIDEOS` 加一条 `{ url: '__DSH_PET_ASSET_ANIM_X__', seconds }`，`seconds` 用 `asset-qc.py` 报的时长 |
 | 装扮 | 在 `PET_OUTFIT_STATE_VIDEOS` 里加 `{ <装扮>: { <状态>: { url: <占位符>, seconds } } }`（接线已实现，回落共用版；命中时自动藏掉 SVG 装扮层）。素材命名 `outfit-<装扮>-<状态>.webm` |
+| 装扮动作 | 在 `PET_OUTFIT_ACTION_VIDEOS` 里加 `{ <装扮>: { <动作>: { url: <占位符>, seconds } } }`；只有命中才优先播装扮版，否则回落 `PET_ACTION_VIDEOS`。素材命名 `outfit-<装扮>-<动作>.webm`（2026-12-27 新增） |
 
 素材名 → 占位符：`state-focus.webm` → `__DSH_PET_ASSET_STATE_FOCUS__`（构建时统一换成 `/pet/assets/...`）。
 
@@ -278,8 +292,8 @@ npm run gate      # 推荐：一个 scope 里跑完 build + test + verify（pet-
 
 `npm run build` / `npm test` / `npm run verify` 单独跑时也已各自进 `pet-gate.slice`
 （`scripts/isolated.sh`），别手工把 Playwright 或构建塞回 dsh 服务的 cgroup——它只有 3G
-MemoryMax，2026-12-19 00:00 值守就在 verify 期间被顶到 anon 2417MB。当前 `tests 55/55`、
-`verify 157/157`（以实际全绿为准）。跑 gate 时浏览器会在几十秒内被 chrome-guard 迁进
+MemoryMax，2026-12-19 00:00 值守就在 verify 期间被顶到 anon 2417MB。当前 `tests 68/68`、
+`verify 166/166`（以实际全绿为准）。跑 gate 时浏览器会在几十秒内被 chrome-guard 迁进
 chrome.slice，这是预期，不影响验证。
 客户端 bundle 是**按请求从磁盘读**的，刷新页面即可生效，**不用重启 DSH**；
 只有 host 半（`lib/*.mjs`、路由）改动才要重启。
