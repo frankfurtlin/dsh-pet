@@ -36,7 +36,7 @@
 | 2 | scarf | hop | **done (2026-12-28)** | 首版即梦 5s 连续蹦到 4.2s，截不出 1.2s 的起站→落站（只有最后 ~0.8s 是站姿）；重出用**首尾帧**（首=尾=`images/outfits/scarf-01.png`）并写「只蹦两下就立刻站住」。；即梦 Seedance 1.0 Fast，10 分；源 5s 蹦了 5 下，截 2.30–3.70s 两次完整蹦跳（--start 138 --frames 85 --fps 70.83 → 1.20s），首末帧正面站立；QC ok 347px/65%/diff 4.006/1.20s；人眼通过 |
 | 3 | scarf | spin | **done (2026-12-27)** | 即梦 Seedance 1.0 Fast，10 分；`--start 0 --frames 180 --fps 115.4` → 1.56s（源 5s，取到 3.0s 正面回正）；QC ok 398px/54%/diff 1.517/1.56s；人眼通过。 |
 | 4 | scarf | roll | **done (2026-12-28)** |；即梦 Seedance 1.0 Fast，10 分；--frames 264 @120fps = 2.20s（源 0–4.38s），--fit-height 396；QC 例外：躺倒姿态（height 321 / aspectMax 1.605 按手册豁免；透明 60%/diff 2.505/2.20s 通过）；人眼通过（身体未拉长、围巾跟身）；固定高度定标下滚动极值帧边缘略有裁切（同旧 anim-roll） |
-| 5 | scarf | cheer | todo |  |
+| 5 | scarf | cheer | **done (2026-12-28)** |；即梦 Seedance 1.0 Fast，10 分；首提「生成失败，本次不消耗积分」，重新生成 1 版采用；整段 301 帧 @167.2fps = 1.80s；QC ok 397px（384–408）/透明 56%/diff 2.855/1.80s；人眼通过（末帧站定、围巾在） |
 | 6 | scarf | shy | todo |  |
 | 7 | scarf | dizzy | todo |  |
 | 8 | scarf | newyear | todo |  |

@@ -642,11 +642,13 @@ const PET_OUTFIT_ACTION_VIDEOS = {
   // 的两次完整蹦跳（--start 138 --frames 85 @70.83fps = 1.20s）首末帧都是正面站立，
   // QC ok 347px/65%/diff 4.006，人眼通过。roll（12-28）源片 5s 边滚边走位，截
   // 0–4.38s（--frames 264 @120fps = 2.20s），--fit-height 396（躺倒例外；
-  // QC 高度/宽高比按手册报红，人眼确认没拉长、装扮跟身）。
+  // QC 高度/宽高比按手册报红，人眼确认没拉长、装扮跟身）。cheer（12-28）整段
+  // 301 帧 @167.2fps = 1.80s（源 5s 全程拍手），QC 397px/56%/diff 2.855。
   scarf: {
     dumpling: { url: '/pet/assets/outfit-scarf-dumpling.webm', seconds: 2.2 },
     hop: { url: '/pet/assets/outfit-scarf-hop.webm', seconds: 1.2 },
     roll: { url: '/pet/assets/outfit-scarf-roll.webm', seconds: 2.2 },
+    cheer: { url: '/pet/assets/outfit-scarf-cheer.webm', seconds: 1.8 },
     spin: { url: '/pet/assets/outfit-scarf-spin.webm', seconds: 1.56 },
   },
 }
