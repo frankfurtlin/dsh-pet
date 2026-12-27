@@ -37,7 +37,7 @@
 | 3 | scarf | spin | **done (2026-12-27)** | 即梦 Seedance 1.0 Fast，10 分；`--start 0 --frames 180 --fps 115.4` → 1.56s（源 5s，取到 3.0s 正面回正）；QC ok 398px/54%/diff 1.517/1.56s；人眼通过。 |
 | 4 | scarf | roll | **done (2026-12-28)** |；即梦 Seedance 1.0 Fast，10 分；--frames 264 @120fps = 2.20s（源 0–4.38s），--fit-height 396；QC 例外：躺倒姿态（height 321 / aspectMax 1.605 按手册豁免；透明 60%/diff 2.505/2.20s 通过）；人眼通过（身体未拉长、围巾跟身）；固定高度定标下滚动极值帧边缘略有裁切（同旧 anim-roll） |
 | 5 | scarf | cheer | **done (2026-12-28)** |；即梦 Seedance 1.0 Fast，10 分；首提「生成失败，本次不消耗积分」，重新生成 1 版采用；整段 301 帧 @167.2fps = 1.80s；QC ok 397px（384–408）/透明 56%/diff 2.855/1.80s；人眼通过（末帧站定、围巾在） |
-| 6 | scarf | shy | todo |  |
+| 6 | scarf | shy | **done (2026-12-28)** |；即梦 Seedance 1.0 Fast，10 分；--start 0 --frames 216 @120fps = 1.80s（源 0–3.6s）；QC ok 391px（378–408）/透明 53%/diff 2.316/1.80s；人眼通过（捂脸→眼弯笑→放下手站好，围巾在）；慢队列 99% 停留约 10 分钟后约 19 分钟出片 |
 | 7 | scarf | dizzy | todo |  |
 | 8 | scarf | newyear | todo |  |
 | 9 | scarf | redpacket | todo |  |
