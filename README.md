@@ -50,6 +50,10 @@ To uninstall (this also removes the bundle entry):
 dsh plugin --profile web remove dsh-pet
 ```
 
+## DSH compatibility
+
+Host routes use DSH's login gate on both generations: `connection.requestRejection(req)` on DSH ≤ 0.3, and `connection.isTrustedRequest(req)` plus `connection:authentication.authenticate(req)` on DSH 0.4+ (read lazily through `ctx.get(..., false)`, not added to static `inject`). Missing services or a failed check are rejected (fail-closed).
+
 ## Usage
 
 Lulu has six states: alert, thinking, celebrate, focus, sleep and idle. They have a fixed priority, so a pending approval always outranks background work. She comes with six SVG outfits, four sizes, 16-direction gaze, twelve actions, an intimacy level, a task counter, focus sessions, a day streak and the daily diary above. On narrow screens she is hidden by default; the settings can show her at 76 px above the bottom bar.

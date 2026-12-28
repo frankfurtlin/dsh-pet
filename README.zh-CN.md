@@ -37,6 +37,13 @@ dsh-pet 是 DSH Web 界面的桌宠插件：右下角常驻一只位图水豚噜
 dsh plugin --profile web add /opt/dsh/dsh-pet
 ```
 
+## DSH 兼容性
+
+host 路由在两代 DSH 上都走宿主的登录闸门：DSH ≤0.3 用 `connection.requestRejection(req)`；
+DSH 0.4+ 用 `connection.isTrustedRequest(req)` + `connection:authentication.authenticate(req)`
+（`connection:authentication` 通过 `ctx.get(..., false)` 惰性读取，不加入静态 `inject`）。
+取不到服务或校验异常一律拒绝（fail-closed）。
+
 ## 详细文档
 
 
