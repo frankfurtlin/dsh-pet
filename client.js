@@ -647,6 +647,7 @@ const PET_OUTFIT_ACTION_VIDEOS = {
   // shy（12-28）取 0–3.6s（--frames 216 @120fps = 1.80s），QC 391px/53%/diff 2.316。
   // dizzy（12-29）取 0–2.5s（--frames 150 @75fps = 2.00s），QC 380px/65%/diff 1.663；
   // 源片后半段人物跳起找平衡、并集过高会压小角色，截到站稳前一刻即可首末帧站立。
+  // newyear（12-29）取 0–2.8s（--frames 168 @76.36fps = 2.20s），QC 382px/56%/diff 1.422。
   scarf: {
     dumpling: { url: '/pet/assets/outfit-scarf-dumpling.webm', seconds: 2.2 },
     hop: { url: '/pet/assets/outfit-scarf-hop.webm', seconds: 1.2 },
@@ -654,6 +655,7 @@ const PET_OUTFIT_ACTION_VIDEOS = {
     cheer: { url: '/pet/assets/outfit-scarf-cheer.webm', seconds: 1.8 },
     shy: { url: '/pet/assets/outfit-scarf-shy.webm', seconds: 1.8 },
     dizzy: { url: '/pet/assets/outfit-scarf-dizzy.webm', seconds: 2.0 },
+    newyear: { url: '/pet/assets/outfit-scarf-newyear.webm', seconds: 2.2 },
     spin: { url: '/pet/assets/outfit-scarf-spin.webm', seconds: 1.56 },
   },
 }
