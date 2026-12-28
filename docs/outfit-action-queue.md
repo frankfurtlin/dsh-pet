@@ -43,7 +43,7 @@
 | 9 | scarf | redpacket | **done (2026-12-29)** |；即梦 Seedance 1.0 Fast，10 分；取 0–4.0s（--start 0 --frames 240 --fps 109.0909 = 2.20s），--key-mode adaptive --erode 1 --fill-inner-green；QC ok 397px/48%/diff 3.409/2.20s；人眼通过（举红包晃、末帧正面站定红包仍在）；闸门 68/68 + 166/166、真机 redpacket 验证通过 |
 | 10 | scarf | fu | **done (2026-12-29)** |；即梦 Seedance 1.0 Fast，10 分；取 0–3.6s（--start 0 --frames 216 --fps 90 = 2.40s），--key-mode adaptive --erode 1 --fill-inner-green；QC ok 349px/63%/diff 1.796/2.40s；人眼通过（福字纸完整可读、末帧正面站定）；闸门 68/68 + 166/166、真机 fu 验证通过 |
 | 11 | scarf | fireworks | **blocked** |；01:40 无可用额度：即梦 0（12-30 00:00 回补 40）、TapNow 6<30、LibTV 21<32、可灵/海螺/万相 0、清影角色走形、秒哒 0、VidMuse 503 |
-| 12 | scarf | lion | todo |  |
+| 12 | scarf | lion | **blocked** |；06:05 复查无可用额度：即梦 0（12-30 00:00 回补 40）、TapNow 6<30、LibTV 21<32、可灵/海螺/万相 0、清影角色走形、秒哒 0、VidMuse 503；pending 0 |
 | 13 | scarf | pat | todo |  |
 | 14 | scarf | feed | todo |  |
 | 15 | beret | dumpling | todo |  |
