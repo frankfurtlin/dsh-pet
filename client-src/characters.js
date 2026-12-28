@@ -629,12 +629,15 @@ const PET_OUTFIT_ACTION_VIDEOS = {
   // QC 高度/宽高比按手册报红，人眼确认没拉长、装扮跟身）。cheer（12-28）整段
   // 301 帧 @167.2fps = 1.80s（源 5s 全程拍手），QC 397px/56%/diff 2.855；
   // shy（12-28）取 0–3.6s（--frames 216 @120fps = 1.80s），QC 391px/53%/diff 2.316。
+  // dizzy（12-29）取 0–2.5s（--frames 150 @75fps = 2.00s），QC 380px/65%/diff 1.663；
+  // 源片后半段人物跳起找平衡、并集过高会压小角色，截到站稳前一刻即可首末帧站立。
   scarf: {
     dumpling: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_DUMPLING__', seconds: 2.2 },
     hop: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_HOP__', seconds: 1.2 },
     roll: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_ROLL__', seconds: 2.2 },
     cheer: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_CHEER__', seconds: 1.8 },
     shy: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_SHY__', seconds: 1.8 },
+    dizzy: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_DIZZY__', seconds: 2.0 },
     spin: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_SPIN__', seconds: 1.56 },
   },
 }

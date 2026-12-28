@@ -15,6 +15,14 @@
 
 const petReactMain = require('react')
 const petReactDomMain = require('react-dom')
+// React 18+ 的 createRoot 在 react-dom/client；DSH 新版只把 react-dom 本体注入，
+// 旧代码从 react-dom 取 createRoot 会得到 undefined，右键「宠物设置」打不开。
+let petReactDomClient = null
+try {
+  petReactDomClient = require('react-dom/client')
+} catch {
+  // 保留旧 DSH 的兼容路径：下面还会回退到 react-dom.createRoot。
+}
 
 /** 构建时由 scripts/build.mjs 注入的样式表内容。 */
 const PET_CSS = '__DSH_PET_CSS__'
@@ -126,7 +134,11 @@ function apply(ctx) {
         overlay?.refresh()
       },
     })
-    const reactRoot = petReactDomMain.createRoot(body)
+    const createRoot = petReactDomClient?.createRoot ?? petReactDomMain?.createRoot
+    if (typeof createRoot !== 'function') {
+      throw new Error('ReactDOM createRoot unavailable')
+    }
+    const reactRoot = createRoot(body)
     reactRoot.render(petReactMain.createElement(Panel, null))
     popover = { element, root: reactRoot }
   }
