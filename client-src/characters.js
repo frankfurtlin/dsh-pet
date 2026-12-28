@@ -633,6 +633,7 @@ const PET_OUTFIT_ACTION_VIDEOS = {
   // 源片后半段人物跳起找平衡、并集过高会压小角色，截到站稳前一刻即可首末帧站立。
   // newyear（12-29）取 0–2.8s（--frames 168 @76.36fps = 2.20s），QC 382px/56%/diff 1.422。
   // redpacket（12-29）取 0–4.0s（--frames 240 @109.09fps = 2.20s），QC 397px/48%/diff 3.409。
+  // fu（12-29）取 0–3.6s（--frames 216 @90fps = 2.40s），QC 349px/63%/diff 1.796。
   scarf: {
     dumpling: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_DUMPLING__', seconds: 2.2 },
     hop: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_HOP__', seconds: 1.2 },
@@ -642,6 +643,7 @@ const PET_OUTFIT_ACTION_VIDEOS = {
     dizzy: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_DIZZY__', seconds: 2.0 },
     newyear: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_NEWYEAR__', seconds: 2.2 },
     redpacket: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_REDPACKET__', seconds: 2.2 },
+    fu: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_FU__', seconds: 2.4 },
     spin: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_SPIN__', seconds: 1.56 },
   },
 }

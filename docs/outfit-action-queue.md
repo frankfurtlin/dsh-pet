@@ -41,7 +41,7 @@
 | 7 | scarf | dizzy | **done (2026-12-29)** |；本轮余额耗尽：即梦 00:05 回补 40 已用在 hop/roll/cheer/shy 各 10 分 → 0；TapNow 6<30、LibTV 21<32、可灵 0、海螺 0、万相 0、清影角色走形不可用；等 12-29 00:00 即梦回补 40；即梦 Seedance 1.0 Fast，10 分；取 0–2.5s（--start 0 --frames 150 --fps 75 = 2.00s），--key-mode adaptive --erode 1 --fill-inner-green；QC ok 380px/65%/diff 1.663/2.00s；人眼通过（首末帧正面站立、围巾全程在）；源片后半段起跳找平衡，截到站稳前；闸门 68/68 + 166/166、真机 dizzy 验证通过 |
 | 8 | scarf | newyear | **done (2026-12-29)** |；06:05 复查无可用额度：即梦 0(<10，12-29 00:00 回补 40)、TapNow 6(<30)、LibTV 21(<32)、可灵/海螺/万相 0、秒哒 0、VidMuse 503、清影角色走形；pending 0；即梦 Seedance 1.0 Fast，10 分；取 0–2.8s（--start 0 --frames 168 --fps 76.3636 = 2.20s），--key-mode adaptive --erode 1 --fill-inner-green；QC ok 382px/56%/diff 1.422/2.20s；人眼通过（抱拳低头作揖→起身微笑站定）；闸门 68/68 + 166/166、真机 newyear 验证通过 |
 | 9 | scarf | redpacket | **done (2026-12-29)** |；即梦 Seedance 1.0 Fast，10 分；取 0–4.0s（--start 0 --frames 240 --fps 109.0909 = 2.20s），--key-mode adaptive --erode 1 --fill-inner-green；QC ok 397px/48%/diff 3.409/2.20s；人眼通过（举红包晃、末帧正面站定红包仍在）；闸门 68/68 + 166/166、真机 redpacket 验证通过 |
-| 10 | scarf | fu | todo |  |
+| 10 | scarf | fu | **done (2026-12-29)** |；即梦 Seedance 1.0 Fast，10 分；取 0–3.6s（--start 0 --frames 216 --fps 90 = 2.40s），--key-mode adaptive --erode 1 --fill-inner-green；QC ok 349px/63%/diff 1.796/2.40s；人眼通过（福字纸完整可读、末帧正面站定）；闸门 68/68 + 166/166、真机 fu 验证通过 |
 | 11 | scarf | fireworks | todo |  |
 | 12 | scarf | lion | todo |  |
 | 13 | scarf | pat | todo |  |
