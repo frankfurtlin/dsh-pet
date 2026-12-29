@@ -47,7 +47,7 @@
 | 13 | scarf | pat | **done (2026-12-30)** |；即梦 Seedance 1.0 Fast，10 分；整段 301 帧 @119.44fps = 2.52s；--key-mode adaptive --erode 1 --fill-inner-green；QC ok 397px/52%/diff 2.262/2.52s；人眼通过（首末帧站姿、围巾全程在）；verify-ui 的 pat/feed 断言更新为接受装扮版；闸门 68/68 + 166/166、真机摸摸验证通过 |
 | 14 | scarf | feed | **done (2026-12-30)** |；即梦 Seedance 1.0 Fast，10 分；整段 301 帧 @119.44fps = 2.52s；--key-mode adaptive --erode 1（不用 --fill-inner-green，保胡萝卜绿叶）；QC ok 389px/53%/diff 2.053/2.52s；人眼通过（胡萝卜绿叶完整、围巾在、末帧抱胡萝卜正面站立）；闸门 68/68 + 166/166、真机喂食验证通过 |
 | 15 | beret | dumpling | **blocked** |；12-30 01:15 无可用额度：即梦 0（今日 40 已用完，等 12-31 00:00 回补 40）、TapNow 6<30、LibTV 21<32、可灵/海螺/万相/秒哒 0、清影走形、VidMuse 503 |
-| 16 | beret | hop | todo |  |
+| 16 | beret | hop | **blocked** |；12-30 06:05 复查无可用额度：即梦 0（今日 40 已用完，等 12-31 00:00 回补 40）、TapNow 6<30、LibTV 21<32、可灵/海螺/万相/秒哒 0、清影走形、VidMuse 503；pending 0 |
 | 17 | beret | spin | todo |  |
 | 18 | beret | roll | todo |  |
 | 19 | beret | cheer | todo |  |
