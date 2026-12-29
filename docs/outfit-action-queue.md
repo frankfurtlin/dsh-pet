@@ -43,7 +43,7 @@
 | 9 | scarf | redpacket | **done (2026-12-29)** |；即梦 Seedance 1.0 Fast，10 分；取 0–4.0s（--start 0 --frames 240 --fps 109.0909 = 2.20s），--key-mode adaptive --erode 1 --fill-inner-green；QC ok 397px/48%/diff 3.409/2.20s；人眼通过（举红包晃、末帧正面站定红包仍在）；闸门 68/68 + 166/166、真机 redpacket 验证通过 |
 | 10 | scarf | fu | **done (2026-12-29)** |；即梦 Seedance 1.0 Fast，10 分；取 0–3.6s（--start 0 --frames 216 --fps 90 = 2.40s），--key-mode adaptive --erode 1 --fill-inner-green；QC ok 349px/63%/diff 1.796/2.40s；人眼通过（福字纸完整可读、末帧正面站定）；闸门 68/68 + 166/166、真机 fu 验证通过 |
 | 11 | scarf | fireworks | **done (2026-12-30)** |；01:40 无可用额度：即梦 0（12-30 00:00 回补 40）、TapNow 6<30、LibTV 21<32、可灵/海螺/万相 0、清影角色走形、秒哒 0、VidMuse 503；即梦 Seedance 1.0 Fast，10 分；整段 301 帧 @125.42fps = 2.40s；--key-mode adaptive --erode 1 --fill-inner-green；真烟花→--kind scene；QC ok 227px/84%/diff 4.342/2.40s；人眼通过（首末帧正面站立、围巾全程在、烟花真实存在）；闸门 68/68 + 166/166、真机 fireworks 验证通过 |
-| 12 | scarf | lion | **blocked** |；06:05 复查无可用额度：即梦 0（12-30 00:00 回补 40）、TapNow 6<30、LibTV 21<32、可灵/海螺/万相 0、清影角色走形、秒哒 0、VidMuse 503；pending 0 |
+| 12 | scarf | lion | **done (2026-12-30)** |；06:05 复查无可用额度：即梦 0（12-30 00:00 回补 40）、TapNow 6<30、LibTV 21<32、可灵/海螺/万相 0、清影角色走形、秒哒 0、VidMuse 503；pending 0；即梦 Seedance 1.0 Fast，10 分；整段 301 帧 @115.77fps = 2.60s；--key-mode adaptive --erode 1（不用 --fill-inner-green，否则狮头纯绿眼球被挖洞）；QC ok 389px/59%/diff 5.745/2.60s；人眼通过（狮头+围巾在、无水印/穿模；末帧狮头仍在但正面站定——模型未按提示放下狮头）；闸门 68/68 + 166/166、真机 lion 验证通过 |
 | 13 | scarf | pat | todo |  |
 | 14 | scarf | feed | todo |  |
 | 15 | beret | dumpling | todo |  |
@@ -132,7 +132,7 @@
 | `redpacket` 收红包 | 2.20s | outfit-action | 背景漂移用 `--key-mode adaptive`；`--fill-inner-green` |
 | `fu` 写福字 | 2.40s | outfit-action | 福字纸完整可读；`--fill-inner-green` |
 | `fireworks` 放烟花 | 2.40s | scene / outfit-action | 当前无装扮版是 scene（画面里有真烟花）；若新片也带烟花就 `--kind scene`，否则按 outfit-action。两种都接受，按实际选 |
-| `lion` 舞狮 | 2.60s | outfit-action | 狮头大、会盖住帽子；围巾/眼镜/耳机等仍要在；`--fill-inner-green` |
+| `lion` 舞狮 | 2.60s | outfit-action | 狮头大、会盖住帽子；围巾/眼镜/耳机等仍要在；**不要 `--fill-inner-green`**（2026-12-30 `scarf:lion` 实测：狮头有纯绿眼球，会被当内部绿抠成透明洞；用默认抠像 + `--key-mode adaptive --erode 1` 即可） |
 | `pat` 摸摸 | 2.52s | outfit-action | 参考 `pat` 的 2× 整段重定时；`--fill-inner-green` |
 | `feed` 喂食 | 2.52s | outfit-action | **不要 `--fill-inner-green`**（胡萝卜绿叶会被抠成透明洞）；参考 `feed` 的 2× 整段重定时 |
 
