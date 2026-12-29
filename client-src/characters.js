@@ -638,6 +638,8 @@ const PET_OUTFIT_ACTION_VIDEOS = {
   // QC ok 227px/84%/diff 4.342，烟花场景并集较大，角色同通用 fireworks 一样落 227px。
   // lion（12-30）整段 301 帧 @115.77fps = 2.60s；**不加 --fill-inner-green**（狮头两个
   // 纯绿眼球会被当内部绿抠成透明洞），QC ok 389px/59%/diff 5.745。
+  // pat（12-30）整段 301 帧 @119.44fps = 2.52s（眯眼笑→歪头→举爪→回正），
+  // QC ok 397px/52%/diff 2.262。
   scarf: {
     dumpling: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_DUMPLING__', seconds: 2.2 },
     hop: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_HOP__', seconds: 1.2 },
@@ -650,6 +652,7 @@ const PET_OUTFIT_ACTION_VIDEOS = {
     fu: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_FU__', seconds: 2.4 },
     fireworks: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_FIREWORKS__', seconds: 2.4 },
     lion: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_LION__', seconds: 2.6 },
+    pat: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_PAT__', seconds: 2.52 },
     spin: { url: '__DSH_PET_ASSET_OUTFIT_SCARF_SPIN__', seconds: 1.56 },
   },
 }

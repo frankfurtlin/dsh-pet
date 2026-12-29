@@ -844,7 +844,7 @@ async function main() {
   check(
     WIDTHS[0].width,
     '摸头时噜噜播 pat 动作视频',
-    afterPoke.clip === 'video' && afterPoke.videoDisplay === 'block' && /\/pet\/assets\/anim-pat\.webm/.test(afterPoke.videoSrc),
+    afterPoke.clip === 'video' && afterPoke.videoDisplay === 'block' && /\/pet\/assets\/(?:anim|outfit-scarf)-pat\.webm/.test(afterPoke.videoSrc),
     JSON.stringify(afterPoke),
   )
   check(
@@ -1133,7 +1133,7 @@ async function main() {
   check(
     WIDTHS[0].width,
     '「摸摸」播放专属 pat 动作视频',
-    patAction.clip === 'video' && patAction.display === 'block' && patAction.paused === false && /\/pet\/assets\/anim-pat\.webm/.test(patAction.src),
+    patAction.clip === 'video' && patAction.display === 'block' && patAction.paused === false && /\/pet\/assets\/(?:anim|outfit-scarf)-pat\.webm/.test(patAction.src),
     JSON.stringify(patAction),
   )
 
@@ -1153,7 +1153,7 @@ async function main() {
   check(
     WIDTHS[0].width,
     '「喂食」播放专属 feed 动作视频',
-    feedAction.clip === 'video' && feedAction.display === 'block' && feedAction.paused === false && /\/pet\/assets\/anim-feed\.webm/.test(feedAction.src),
+    feedAction.clip === 'video' && feedAction.display === 'block' && feedAction.paused === false && /\/pet\/assets\/(?:anim|outfit-scarf)-feed\.webm/.test(feedAction.src),
     JSON.stringify(feedAction),
   )
 
