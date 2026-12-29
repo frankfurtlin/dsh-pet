@@ -656,6 +656,8 @@ const PET_OUTFIT_ACTION_VIDEOS = {
   // 纯绿眼球会被当内部绿抠成透明洞），QC ok 389px/59%/diff 5.745。
   // pat（12-30）整段 301 帧 @119.44fps = 2.52s（眯眼笑→歪头→举爪→回正），
   // QC ok 397px/52%/diff 2.262。
+  // feed（12-30）整段 301 帧 @119.44fps = 2.52s；**不加 --fill-inner-green**（胡萝卜绿叶
+  // 会被抠成透明洞），QC ok 389px/53%/diff 2.053。
   scarf: {
     dumpling: { url: '/pet/assets/outfit-scarf-dumpling.webm', seconds: 2.2 },
     hop: { url: '/pet/assets/outfit-scarf-hop.webm', seconds: 1.2 },
@@ -669,6 +671,7 @@ const PET_OUTFIT_ACTION_VIDEOS = {
     fireworks: { url: '/pet/assets/outfit-scarf-fireworks.webm', seconds: 2.4 },
     lion: { url: '/pet/assets/outfit-scarf-lion.webm', seconds: 2.6 },
     pat: { url: '/pet/assets/outfit-scarf-pat.webm', seconds: 2.52 },
+    feed: { url: '/pet/assets/outfit-scarf-feed.webm', seconds: 2.52 },
     spin: { url: '/pet/assets/outfit-scarf-spin.webm', seconds: 1.56 },
   },
 }
