@@ -18,7 +18,7 @@
 | `/pet/status` | GET/HEAD | 自检：版本、`client.js` 字节数、角色数量、素材列表、`sayTool`；只读。 |
 | `/pet/activity` | GET | 内存活动快照；`after=<noticeId>` 增量取通知；900ms 轮询。 |
 | `/pet/diary` | GET | 按天读日记；`date=YYYY-MM-DD` 可选，`lang=zh|en`。 |
-| `/pet/skins` | GET/POST/DELETE | 列出 / 上传 / 删除用户图集；POST body 上限 4MB，图集本体 ≤3MB。 |
+| `/pet/skins` | GET/POST/DELETE | 列出 / 上传 / 删除用户图集；POST body 上限 4MB，图集本体 ≤3MB；默认最多 24 张 / 48 MiB、按认证 peer（否则对端地址）每 60 秒 10 次，超额 413、限流 429 + `Retry-After`。 |
 | `/pet/skins/skin-<8hex>.(webp|png)` | GET | 读取单张图集。 |
 | `/pet/assets/<name>` | GET/HEAD | 内置素材；白名单、≤768KB、ETag/304、`Cache-Control: no-cache`。 |
 
@@ -35,8 +35,8 @@
 ## 必须保持的不变量
 
 - **鉴权**：`framed()` 必须 fail-closed；DSH ≤0.3 用 `requestRejection`，0.4+ 用 `isTrustedRequest` + `connection:authentication.authenticate`，通过 `ctx.get(..., false)` 懒读；缺 connection、缺 auth 或抛错一律拒绝。插件本身不做用户/会话级授权。
-- **路径与体积**：素材名只允许白名单正则；`resolveAsset` 解析后仍在 `assets/` 内；图集 id 只允许 `skin-[0-9a-f]{8}`；皮肤只收 PNG/WebP 且严格校验 8 列 × 9–11 行、单格 192×208、≤3MB；日记日期只允许 `YYYY-MM-DD`。不满足即拒绝，不写半截数据。
-- **原子落盘**：日记与皮肤 index 均先写 `.tmp` 再 `rename`；`readDiary`、`readIndex` 对损坏/缺失/手改数据回落为空并继续工作。读操作永不抛出。
+- **路径与体积**：素材名只允许白名单正则；`resolveAsset` 解析后仍在 `assets/` 内；图集 id 只允许 `skin-[0-9a-f]{8}`；皮肤只收 PNG/WebP 且严格校验 8 列 × 9–11 行、单格 192×208、≤3MB，并受默认数量/总大小配额约束；上传 API 按 peer/地址限流；日记日期只允许 `YYYY-MM-DD`。不满足即拒绝，不写半截数据。
+- **原子落盘**：日记与皮肤 index 均先写唯一 `.tmp` 再 `rename`；图集 index 的读改写用 `index.json.lock` 跨进程互斥（过期锁回收，超时 503）；`readDiary`、`readIndex` 对损坏/缺失/手改数据回落为空并继续工作。读操作永不抛出。
 - **构建产物一致**：`client.js` 必须能由 `scripts/build.mjs` 重新生成且逐字节一致；构建会校验 JS 语法、`--dsw-*` token（能找到 ui-theme 时）、占位符唯一性、素材存在与 768KB 预算。源码不得包含 `</script`。
 - **隐私边界**：host 只把 `session/event` 折叠为状态/计数，不保存对话正文或工具参数/输出；通知与活动快照只在内存。设置/养成只在浏览器 `localStorage`。
 - **降级与清理**：host 不可用时客户端必须静默降级；换角色时旧本体/视频/图集节点必须整体替换；`destroy()` 和 host dispose 必须释放监听器、定时器、订阅与 DOM。
@@ -48,7 +48,7 @@
 | 设置、养成 | 浏览器 `store.js` → `localStorage`（`dsh-pet:settings:v1`、`dsh-pet:growth:v1`） | 同一浏览器 | 按浏览器隔离；写入 250ms 防抖；可导出/导入；隐私模式失败时退回内存态。 |
 | 活动、通知 | host `live.mjs` 内存；`pet_say` 文本 | `/pet/activity` → 浏览器轮询 | 不落盘；TTL 与数量上限保护；host 重启清空。 |
 | 每日日记 | host `diary.mjs` → `$DSH_PET_DIARY_DIR/<YYYY-MM-DD>.json`（默认 `$DSH_HOME/pet-diary`） | `/pet/diary` | 3 秒节流、原子写；本地时区日期；只含计数、工具名、sessionId、时间。 |
-| 自定义图集 | host `skins.mjs` → `$DSH_PET_SKINS_DIR/index.json` + `skin-<hex>.(webp|png)` | `/pet/skins` → 浏览器角色表 | 校验后写入；id 随机；index 原子写；文件是宿主全局的。 |
+| 自定义图集 | host `skins.mjs` → `$DSH_PET_SKINS_DIR/index.json` + `skin-<hex>.(webp|png)` | `/pet/skins` → 浏览器角色表 | 校验后写入；id 随机；index 读改写用 `index.json.lock` 跨进程串行 + 唯一 `.tmp` 原子替换；默认配额/限流可由 `DSH_PET_MAX_SKINS`、`DSH_PET_MAX_TOTAL_BYTES`、`DSH_PET_UPLOAD_MAX`、`DSH_PET_UPLOAD_WINDOW_MS` 调整；文件是宿主全局的。 |
 | 内置素材 | 仓库 `assets/`（或 `DSH_PET_ASSETS_DIR`），构建只写 URL | `/pet/assets` | 只读、白名单、ETag 回源；单文件上限 768KB。 |
 | 验证产物 | `scripts/verify-ui.mjs` → `docs/verification/pet/` | 人工/评审 | gitignore；JSON 报告与视口截图；token 在报告中脱敏。 |
 

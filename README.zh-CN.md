@@ -103,7 +103,7 @@ DSH（DeepSeek Harness）Web 界面的桌宠插件：一只住在右下角、会
 
 **每日日记**：host 用 `session/event` 记下当天的轮数、失败数、工具调用次数、活跃时长与会话数，落盘 `~/.dsh/pet-diary/<YYYY-MM-DD>.json`（3s 节流、原子写）。设置页「每日日记」显示两句人话：「今天陪跑了 N 轮对话」「我帮你调用了 M 次工具，最喜欢 bash（12 次）」。
 
-**自定义图集**：设置页「自定义图集」可以导入 Codex 格式图集（PNG/WebP、8 列、单格 192×208、9–11 行，≤3MB）。host 端解析 PNG IHDR / WebP VP8|VP8L|VP8X 校验尺寸后存 `~/.dsh/pet-skins/`，浏览器侧把它注册成新的位图角色并即时生成 keyframes —— 导完直接切过去，刷新后仍在。
+**自定义图集**：设置页「自定义图集」可以导入 Codex 格式图集（PNG/WebP、8 列、单格 192×208、9–11 行，≤3MB）。host 端解析 PNG IHDR / WebP VP8|VP8L|VP8X 校验尺寸后存 `~/.dsh/pet-skins/`，浏览器侧把它注册成新的位图角色并即时生成 keyframes —— 导完直接切过去，刷新后仍在。默认最多 24 张、总计 48 MiB（`DSH_PET_MAX_SKINS`、`DSH_PET_MAX_TOTAL_BYTES` 可调），同一会话每 60 秒最多上传 10 次（`DSH_PET_UPLOAD_MAX`、`DSH_PET_UPLOAD_WINDOW_MS` 可调）；索引写入用 `index.json.lock` 串行化并原子替换。
 
 **提醒**：任务开始 / 完成 / 出现待审批时弹气泡 + 轻响（WebAudio 合成，无音频文件），气泡里带「去看看」按钮，点一下跳到对应会话（`uiWorkspace.openSession`）。数量减少（你自己处理完了）不提醒。
 

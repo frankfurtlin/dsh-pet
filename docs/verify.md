@@ -17,7 +17,7 @@
 ## 自动化检查
 
 - `npm run check`：只读。确认 `client.js` 可由源码逐字节重建，并执行 JS 语法、`--dsw-*` token（能找到 ui-theme 时）、CSS/源码占位符唯一性、素材存在与 768KB 预算校验。当前无 lint/类型检查脚本。
-- `npm test`：`node --test test/*.test.mjs`，覆盖 host 纯模块（素材白名单/ETag、图集校验、日记计数与原子读写、活动状态机）、`framed()` 鉴权闸门的布尔判定（`test/auth-gate.test.mjs`，fake ctx 覆盖 0.3/0.4 路径与 fail-closed）、客户端逻辑（状态仲裁、存储迁移、动作/素材表、手感层、音效曲线等）和队列/提示词脚本。测试不能替代真浏览器 UI 验证。
+- `npm test`：`node --test test/*.test.mjs`，覆盖 host 纯模块（素材白名单/ETag、图集校验、上传配额与总字节限制、多进程索引锁/过期锁、滑窗限流、`/pet/skins` 的 413/429 路由、日记计数与原子读写、活动状态机）、`framed()` 鉴权闸门的布尔判定（`test/auth-gate.test.mjs`，fake ctx 覆盖 0.3/0.4 路径与 fail-closed）、客户端逻辑（状态仲裁、存储迁移、动作/素材表、手感层、音效曲线等）和队列/提示词脚本。测试不能替代真浏览器 UI 验证。
 - `npm run verify`：`scripts/verify-ui.mjs` 打开真实 Chromium，默认在 `1440x900`、`390x844` 两个视口执行断言，覆盖：插件挂载与样式注入、桌面/手机显示、摸头气泡与亲密度、右键菜单与 12 个动作、动作/道具回退、设置浮层、暗色主题、拖拽/落位、状态视频/图集切换、素材路由正向与负向（404/穿越 400/非 GET 405）、`/pet/activity` 在线或离线降级、日记与图集导入入口、装扮动作优先等。脚本会跳过已知与本插件无关的宿主控制台噪声；其余控制台错误计为失败。
 - 基线处理：记录改动前后的失败项，只把新增失败当回归；不要删除断言、放宽校验或用跳过检查来变绿。自动验收失败时必须先定位是回归还是环境问题。
 - 重跑并保留输出：`npm run verify -- --headed` 可用于观察（其他脚本参数见 `scripts/verify-ui.mjs` 头部：`--url`、`--out`、`--widths`；通过 npm 传参或直接用 `bash scripts/isolated.sh node scripts/verify-ui.mjs ...`）。不要为了验证把 `client.js` 手工改回去。

@@ -78,7 +78,7 @@ There is no `dsh` config block and no environment variable you must set. Everyth
 
 Storage is per browser on purpose: one host can serve several people, so pet preferences must not overwrite each other. Export/import covers a new browser.
 
-Optional host environment variables: `DSH_HOME` (default `~/.dsh`), `DSH_PET_SKINS_DIR` (default `$DSH_HOME/pet-skins`) and `DSH_PET_DIARY_DIR` (default `$DSH_HOME/pet-diary`).
+Optional host environment variables: `DSH_HOME` (default `~/.dsh`), `DSH_PET_SKINS_DIR` (default `$DSH_HOME/pet-skins`) and `DSH_PET_DIARY_DIR` (default `$DSH_HOME/pet-diary`). Custom atlas uploads default to at most 24 sheets / 48 MiB and 10 uploads per 60 seconds per session (or peer address); tune with `DSH_PET_MAX_SKINS`, `DSH_PET_MAX_TOTAL_BYTES`, `DSH_PET_UPLOAD_MAX` and `DSH_PET_UPLOAD_WINDOW_MS`. The atlas index is serialized with a lock file and replaced atomically.
 
 The bundle declares no `engines.dsh` range and no `dsh` peer range. A version range is the most common reason a plugin disappears entirely after a DSH upgrade; this one only touches the public `slots`, `sessions`, `locale` and `uiSession` services.
 
